@@ -100,7 +100,6 @@ function voidPrevious(
 ): Promise<FindSlotsResult> {
   return deps.db.transaction(async (tx) => {
     const locked = await lockProtocol(tx, input.binding);
-    // Reauditoria 2: selo ANTES de qualquer retorno do cache ou alteração da lista.
     if (await sealed(tx, input.binding)) return refused('SESSION_NOT_ACTIVE');
     const post = await gate(tx, locked, { ...input.gate, now: deps.clock() });
     if (post.done) return post.done;
