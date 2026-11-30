@@ -81,6 +81,8 @@ Documentos que o agente pode consultar como contexto conversacional:
 - **Exemplos de Conversa**: Exemplos de diálogos ideais para calibração de tom e abordagem.
 
 ### 2.8. Voz e Síntese
+
+> **Requisito futuro aprovado (30/11/2026, não implementado):** configurações de naturalidade conversacional — velocidade e ritmo, tempo de resposta e pausas, sensibilidade a interrupções, preenchimento de silêncios, perfis Calmo/Natural/Dinâmico, avançadas e prévia de voz com custo — em [`plans/AGENT_CONVERSATIONAL_NATURALNESS_REQUIREMENT.md`](plans/AGENT_CONVERSATIONAL_NATURALNESS_REQUIREMENT.md), com os parâmetros nativos da Millis separados em comprovados e a validar.
 - **VoiceConfig**: Configuração de voz sintética (timbre, velocidade, idioma, sotaque).
 - Selecionável a partir de catálogo de vozes do provider configurado (Pending Decision).
 - **Expressividade Conversacional (*Conversational Voice Expressivity*)** [Capacidade Futura]:

@@ -243,3 +243,17 @@ Princípio: nenhum interpretador de linguagem natural cada vez maior; na falta d
 | **A6** lista publicada depois do selo | selo só na 1ª transação | Selo conferido sob a trava R em **todas** as transações de `find_slots` (pré-validação, publicação e descarte da lista). |
 
 Testes: `scheduling-reaudit184.integration.test.ts` (cenários concretos do relatório, pausas determinísticas: inserção não confirmada da adoção durante o claim, queda simulada entre as duas transações do conflito, relatório fechando entre as transações de `find_slots`), regras puras em `post-call-evaluation.test.ts` e o adaptador.
+
+### 12.3 Correções pontuais da 2ª reauditoria Codex (HEAD auditado `ab12171`)
+
+| Bloqueante | Correção mínima aplicada |
+| :- | :- |
+| **1** pergunta canônica citada para outra finalidade; fuso com sinal trocado | A comparação passa a ser da **fala inteira**: só a pergunta canônica, opcionalmente precedida de UM prefixo neutro de uma lista fechada (`NEUTRAL_READBACK_PREFIXES`). Ignora só caixa, acentos, espaços e a pontuação de frase (`. , ! ? ; :`); aspas e o sinal `+`/`-` do fuso são preservados. |
+| **2** `content` vazio com a fala em outro campo | `content` vazio com texto não vazio em campo não estrutural (ex.: `text`) ⇒ `SPEECH_UNREADABLE` (histórico incompleto, revisão e barreira). Silêncio genuíno (`content: ""` sem outro texto) continua silêncio. |
+| **3** opt-out tardio perdido após queda | Pendência de supressão (`opt_out_pending_at`) gravada no **mesmo commit** do digest quando o relatório traz opt-out explícito de fala íntegra; limpa na **mesma transação** da supressão; retomada na reentrega (inclusive duplicada) e em `expireOverdue` (sem reentrega); `resolveReview` devolve `OPT_OUT_PENDING` e não libera o telefone enquanto houver pendência. Vale também no caminho normal (1º relatório, queda antes da supressão). |
+| **4** `find_slots` devolvendo/descartando lista após o selo | Em `issueList` e `voidPrevious`, o selo é conferido sob R **logo após** `lockProtocol`, antes de qualquer retorno do cache ou alteração da lista. |
+| Ressalva | A descrição de `request_booking` só manda anunciar "pedido anotado" com `PENDING_CONFIRMATION`; com `REFUSED`, só a fala de recusa. |
+
+**Ressalva da migration 0017.** A 0017 (`0017_e2_post_call_reconciliation`) foi **reescrita** durante a revisão da PR #184 (chave por tentativa, `conflict_digests`, `opt_out_pending_at`; o timestamp do journal mudou). Para uma base em 0016, SQL, ORM e snapshot concordam. **Não há upgrade incremental** para um banco persistente que já tenha aplicado uma versão anterior da 0017. Pelo processo desta PR, a 0017 só foi aplicada em bancos descartáveis do gate (criados e removidos); nenhum banco persistente — Qualitec, homologação `voice_agent_pr157_test` ou outro — foi migrado. Antes de aplicar a 0017 em qualquer ambiente persistente, conferir se alguma versão anterior foi aplicada; se sim, recriar o banco ou escrever uma migração de reconciliação específica, com aprovação expressa. Nenhum banco persistente foi alterado.
+
+Testes: `scheduling-reaudit184-r2.integration.test.ts` (cenários exatos: pergunta citada e fuso trocado ⇒ zero reuniões; queda logo após o 1º commit com retomada na reentrega, sem reentrega e no caminho normal, verificando supressão e próximo claim; consulta idêntica em cache e descarte da lista após o selo, verificando a revisão da lista), regras puras e adaptador.
