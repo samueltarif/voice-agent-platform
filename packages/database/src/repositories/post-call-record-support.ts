@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import type { PostCallReport } from '@voice-agent/contracts';
+import { evaluatePostCallReport, type PostCallReport } from '@voice-agent/contracts';
+import type { PostCallReconciliationEntity } from '../schema/post-call-reconciliations.js';
 import type { BookingIntentEntity } from '../schema/booking-intents.js';
 import { callSessions } from '../schema/call-sessions.js';
 import { meetingSlotOffers } from '../schema/meeting-slot-offers.js';
@@ -77,4 +78,24 @@ export async function pendingOf(tx: DatabaseExecutor, intent: BookingIntentEntit
   if (!offer || !timeZone) return null;
   const startsAt = offer.startsAt.toISOString();
   return { listRevision: intent.listRevision, option: intent.option, startsAt, timeZone };
+}
+
+export type PendingOptOut = {
+  readonly optOutPendingAt: Date | null;
+  readonly leadId?: string | null;
+};
+
+/**
+ * Reauditoria 2: a pendência de supressão é gravada no MESMO commit do digest
+ * quando o relatório traz opt-out explícito de fala íntegra. Ressalva do CRM:
+ * o lead resolvido agora acompanha a pendência (a retomada sem reentrega usa este).
+ */
+export function pendingOptOut(
+  row: Pick<PostCallReconciliationEntity, 'optOutPendingAt' | 'leadId'>,
+  input: { readonly report: PostCallReport; readonly now: Date; readonly leadId: string | null },
+): PendingOptOut {
+  if (evaluatePostCallReport(input.report, null).optOut !== 'REQUESTED') {
+    return { optOutPendingAt: row.optOutPendingAt };
+  }
+  return { optOutPendingAt: row.optOutPendingAt ?? input.now, leadId: input.leadId ?? row.leadId };
 }

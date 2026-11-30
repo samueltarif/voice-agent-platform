@@ -257,3 +257,12 @@ Testes: `scheduling-reaudit184.integration.test.ts` (cenários concretos do rela
 **Ressalva da migration 0017.** A 0017 (`0017_e2_post_call_reconciliation`) foi **reescrita** durante a revisão da PR #184 (chave por tentativa, `conflict_digests`, `opt_out_pending_at`; o timestamp do journal mudou). Para uma base em 0016, SQL, ORM e snapshot concordam. **Não há upgrade incremental** para um banco persistente que já tenha aplicado uma versão anterior da 0017. Pelo processo desta PR, a 0017 só foi aplicada em bancos descartáveis do gate (criados e removidos); nenhum banco persistente — Qualitec, homologação `voice_agent_pr157_test` ou outro — foi migrado. Antes de aplicar a 0017 em qualquer ambiente persistente, conferir se alguma versão anterior foi aplicada; se sim, recriar o banco ou escrever uma migração de reconciliação específica, com aprovação expressa. Nenhum banco persistente foi alterado.
 
 Testes: `scheduling-reaudit184-r2.integration.test.ts` (cenários exatos: pergunta citada e fuso trocado ⇒ zero reuniões; queda logo após o 1º commit com retomada na reentrega, sem reentrega e no caminho normal, verificando supressão e próximo claim; consulta idêntica em cache e descarte da lista após o selo, verificando a revisão da lista), regras puras e adaptador.
+
+### 12.4 Última correção da 3ª reauditoria Codex (HEAD auditado `6e07fbe`)
+
+| Item | Correção pontual |
+| :- | :- |
+| **Bloqueante** `{"role":"user","content":" ","text":"Não me ligue mais."}` | Texto em outro campo é perda (`SPEECH_UNREADABLE` ⇒ `HISTORY_INCOMPLETE`, revisão, barreira) quando `content` está ausente, vazio **ou só com brancos** — espaços, tabs, quebras de linha, espaços Unicode (`\s` do JS) e invisíveis (U+200B–U+200D, U+2060). Brancos sem texto em outro campo continuam silêncio genuíno. |
+| **Ressalva do CRM** | O `leadId` resolvido no registro do relatório é persistido na reconciliação junto com a pendência de opt-out; a retomada sem reentrega (`expireOverdue`) usa esse lead e registra o histórico comercial (`OPT_OUT:DO_NOT_CALL`). |
+
+Testes: caso exato e variantes de brancos no adaptador (a saída normalizada exata é a mesma ingerida em `scheduling-reaudit184-r3.integration.test.ts`, que verifica `HISTORY_INCOMPLETE`, `NEEDS_REVIEW` e `POST_CALL_RECONCILIATION_PENDING` no próximo claim; nenhum pacote depende ao mesmo tempo do adaptador e do banco) e retomada sem reentrega com a linha aberta sem lead.

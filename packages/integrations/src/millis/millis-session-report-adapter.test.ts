@@ -25,6 +25,19 @@ type Call = { id: string; function: { arguments: string } };
 const callOf = (b: Body, i: number) => (b.chat[i]!.tool_calls as Call[])[0]!;
 const fc = (b: Body) => b.function_calls!;
 const sample = (): Body => JSON.parse(SAMPLE_TEXT) as Body;
+/**
+ * Reauditoria 3 — saída normalizada do caso exato `{"role":"user","content":" ",
+ * "text":"Não me ligue mais."}`; o MESMO objeto é ingerido no teste do banco
+ * (`scheduling-reaudit184-r3.integration.test.ts`), que verifica
+ * HISTORY_INCOMPLETE, NEEDS_REVIEW e o bloqueio do próximo claim.
+ */
+const EXACT_REAUDIT3_REPORT = {
+  ordering: 'UNKNOWN',
+  integrity: 'INCOMPLETE',
+  entries: [],
+  endReason: 'TIMEOUT_UNSPECIFIED',
+  durationSeconds: 96.09253096580505,
+};
 const RECEIVED = new Date('2026-11-27T15:00:00.000Z');
 const request = (body: unknown): ProviderWebhookRequest => ({
   provider: 'millis',
@@ -197,6 +210,37 @@ describe('Millis session report adapter — ordering is never assumed', () => {
       expect(out.issues).toContain('SPEECH_UNREADABLE');
       expect(out.event.report.integrity).toBe('INCOMPLETE');
       expect(evaluatePostCallReport(out.event.report, null)).toMatchObject({ complete: false });
+    }
+    // Reauditoria 3: `content` só com brancos (inclusive Unicode e invisíveis) também é perda.
+    for (const content of [
+      ' ',
+      '\t',
+      '\n',
+      ' \r\n\t ',
+      '\u00A0',
+      '\u2003\u3000',
+      '\u200B',
+      '\uFEFF',
+    ]) {
+      const body = sample();
+      body.chat.push({ role: 'user', content, text: 'Não me ligue mais.' });
+      const out = adapt(body)!;
+      expect([JSON.stringify(content), out.event.report.integrity]).toEqual([
+        JSON.stringify(content),
+        'INCOMPLETE',
+      ]);
+      expect(out.issues).toContain('SPEECH_UNREADABLE');
+    }
+    // O caso exato da reauditoria: o relatório normalizado que a reconciliação recebe.
+    const exact = sample();
+    exact.chat = [{ role: 'user', content: ' ', text: 'Não me ligue mais.' }];
+    exact.function_calls = [];
+    expect(adapt(exact)!.event.report).toEqual(EXACT_REAUDIT3_REPORT);
+    // Silêncio genuíno (brancos sem texto em outro campo) segue completo.
+    for (const content of [' ', '\u00A0\t']) {
+      const silentBlank = sample();
+      silentBlank.chat.push({ role: 'user', content });
+      expect(adapt(silentBlank)!.event.report.integrity).toBe('COMPLETE');
     }
     // Campos estruturais conhecidos não contam como fala; espaço em branco também não.
     const benign = sample();

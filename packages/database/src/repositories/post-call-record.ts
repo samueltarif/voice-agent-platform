@@ -1,9 +1,11 @@
+import type { PendingBookingIntent, PostCallReport } from '@voice-agent/contracts';
 import {
-  evaluatePostCallReport,
-  type PendingBookingIntent,
-  type PostCallReport,
-} from '@voice-agent/contracts';
-import { pendingOf, reportDigest, sessionPhone } from './post-call-record-support.js';
+  pendingOf,
+  pendingOptOut,
+  reportDigest,
+  sessionPhone,
+  type PendingOptOut,
+} from './post-call-record-support.js';
 import type { DatabaseInstance } from '../client/connection.js';
 import type { BookingIntentEntity } from '../schema/booking-intents.js';
 import { sessionIntents } from './booking-intent-store.js';
@@ -100,7 +102,7 @@ async function settledStop(
     readonly row: Reconciliation;
     readonly digest: string;
     readonly key: ReconciliationKey;
-    readonly optOutPendingAt: Date | null;
+    readonly pending: PendingOptOut;
   },
 ): Promise<RecordStep | null> {
   const { row, digest, key } = ctx;
@@ -114,7 +116,7 @@ async function settledStop(
     conflictDigests:
       verdict === 'CONFLICT' ? [...row.conflictDigests, digest] : row.conflictDigests,
     reportDigest: row.reportDigest ?? digest,
-    optOutPendingAt: ctx.optOutPendingAt,
+    ...ctx.pending,
     reconciledAt: null,
     reconciledBy: null,
   });
@@ -142,10 +144,8 @@ export function recordReport(
     const row = (await lockReconciliation(tx, key))!;
     if (row.attemptId !== attempt.attemptId) return stop('REJECTED', 'ATTEMPT_MISMATCH');
     const digest = reportDigest(input.report);
-    // Reauditoria 2: a pendência de supressão é gravada no MESMO commit do digest.
-    const requested = evaluatePostCallReport(input.report, null).optOut === 'REQUESTED';
-    const optOutPendingAt = requested ? (row.optOutPendingAt ?? input.now) : row.optOutPendingAt;
-    const settled = await settledStop(tx, { row, digest, key, optOutPendingAt });
+    const pending = pendingOptOut(row, { report: input.report, now: input.now, leadId });
+    const settled = await settledStop(tx, { row, digest, key, pending });
     if (settled?.kind === 'STOP') {
       const optOutPending = (await lockReconciliation(tx, key))!.optOutPendingAt !== null;
       return { ...settled, target: { sessionId, phoneE164, leadId, optOutPending } };
@@ -154,7 +154,7 @@ export function recordReport(
       reportDigest: digest,
       reportReceivedAt: input.now,
       reportEndReason: input.report.endReason,
-      optOutPendingAt,
+      ...pending,
     });
     // Depois de R: ferramenta concorrente já gravou (visível) ou verá o selo e desistirá.
     const intents = await sessionIntents(tx, key);

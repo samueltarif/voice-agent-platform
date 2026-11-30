@@ -53,19 +53,29 @@ function parseArguments(raw: string, issues: Set<string>): Record<string, unknow
   return null;
 }
 
+/** Só brancos: `\s` do JS cobre tabs, quebras e espaços Unicode; mais os invisíveis (ZWSP, ZWJ, WJ). */
+const isBlank = (text: string) => /^[\s\u200B-\u200D\u2060]*$/u.test(text);
+
+/**
+ * Possível perda de fala:
+ * - reauditoria A3: `content` ausente na fala do interlocutor (ex.: `text` no
+ *   lugar de `content`) ou do agente sem texto nem ferramenta;
+ * - reauditoria 3: `content` vazio OU só com brancos (espaços, tabs, quebras,
+ *   espaços Unicode, invisíveis) e texto em outro campo — não é silêncio.
+ * Sem texto em outro campo, o silêncio genuíno segue igual.
+ */
+function speechLost(message: Speech): boolean {
+  if (message.content === null) return message.role === 'user' || message.toolCalls.length === 0;
+  return isBlank(message.content) && message.speechElsewhere;
+}
+
 function pushText(walk: Walk, message: Speech): void {
+  if (speechLost(message)) {
+    walk.issues.add('SPEECH_UNREADABLE');
+    return;
+  }
+  if (!message.content) return;
   const kind = message.role === 'user' ? 'LEAD' : 'AGENT';
-  if (message.content === null) {
-    // Reauditoria A3: fala do interlocutor sem texto legível (ex.: campo `text`
-    // no lugar de `content`) ou do agente sem texto nem ferramenta = possível perda.
-    if (kind === 'LEAD' || message.toolCalls.length === 0) walk.issues.add('SPEECH_UNREADABLE');
-    return;
-  }
-  if (!message.content) {
-    // Reauditoria 2: `content` vazio com texto em outro campo NÃO é silêncio — é perda.
-    if (message.speechElsewhere) walk.issues.add('SPEECH_UNREADABLE');
-    return;
-  }
   if (message.content.length <= POST_CALL_MAX_TEXT) {
     walk.entries.push({ kind, text: message.content });
     return;

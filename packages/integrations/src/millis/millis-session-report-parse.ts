@@ -81,7 +81,10 @@ const STRUCTURAL_KEYS = new Set(['role', 'content', 'tool_calls', 'name', 'id', 
 
 const hasSpeechElsewhere = (item: Record<string, unknown>) =>
   Object.entries(item).some(
-    ([key, value]) => !STRUCTURAL_KEYS.has(key) && typeof value === 'string' && value.trim() !== '',
+    ([key, value]) =>
+      !STRUCTURAL_KEYS.has(key) &&
+      typeof value === 'string' &&
+      !/^[\s\u200B-\u200D\u2060]*$/u.test(value),
   );
 
 function parseSpeech(item: Record<string, unknown>, content: string | null): MillisChatMessage {
