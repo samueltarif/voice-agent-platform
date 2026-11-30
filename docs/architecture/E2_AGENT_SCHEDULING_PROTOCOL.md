@@ -266,3 +266,11 @@ Testes: `scheduling-reaudit184-r2.integration.test.ts` (cenários exatos: pergun
 | **Ressalva do CRM** | O `leadId` resolvido no registro do relatório é persistido na reconciliação junto com a pendência de opt-out; a retomada sem reentrega (`expireOverdue`) usa esse lead e registra o histórico comercial (`OPT_OUT:DO_NOT_CALL`). |
 
 Testes: caso exato e variantes de brancos no adaptador (a saída normalizada exata é a mesma ingerida em `scheduling-reaudit184-r3.integration.test.ts`, que verifica `HISTORY_INCOMPLETE`, `NEEDS_REVIEW` e `POST_CALL_RECONCILIATION_PENDING` no próximo claim; nenhum pacote depende ao mesmo tempo do adaptador e do banco) e retomada sem reentrega com a linha aberta sem lead.
+
+### 12.5 Critério único de presença de fala (4ª reauditoria Codex, HEAD auditado `b242ed8`)
+
+O mesmo bloqueante reapareceu com U+200E e U+0085 porque havia **dois critérios**: o classificador decidia `SILENCE` pela ausência de palavra lexical e o adaptador usava uma lista própria de brancos. Correção estrutural: um **único** predicado, `isSilentUtterance` (`lead-reply-intent.ts`), usado pelo classificador (`SILENCE`) e pelo adaptador (`content` em silêncio e fala em campo alternativo). Silêncio = nenhuma palavra lexical (letra ou dígito) depois de NFKC e de retirar os ignoráveis por padrão do Unicode (`Default_Ignorable_Code_Point`). Espaços, controles, formatação, marcas de direção, invisíveis, preenchedores, uso privado, não atribuídos, pontuação e símbolos nunca são fala.
+
+**Invariante:** se `content` equivale a silêncio pelo critério único e há fala em campo alternativo ⇒ `SPEECH_UNREADABLE` ⇒ `HISTORY_INCOMPLETE`, revisão e bloqueio da próxima discagem. Sem fala em outro campo, o silêncio genuíno continua silêncio; um campo alternativo que também é só silêncio não é fala.
+
+Testes: varredura de **todo** o intervalo Unicode — controles (Cc), formatação (Cf), separadores (Z*), espaços (`\s`) e `Default_Ignorable_Code_Point`, mais brancos visuais, uso privado e não atribuídos — sozinhos, repetidos e misturados, nos dois critérios (`lead-reply-silence.test.ts`) e no adaptador, com e sem fala alternativa; U+200E e U+0085 normalizam exatamente para o relatório ingerido em `scheduling-reaudit184-r3.integration.test.ts` (`HISTORY_INCOMPLETE`, `NEEDS_REVIEW`, `POST_CALL_RECONCILIATION_PENDING`).

@@ -261,6 +261,64 @@ describe('Millis session report adapter — ordering is never assumed', () => {
   });
 });
 
+describe('Millis session report adapter — single speech criterion (re-audit #184 round 4)', () => {
+  /** Mesmo universo varrido no contrato: controles, formatação, separadores, espaços, ignoráveis. */
+  const SILENT_CLASS = /[\p{Cc}\p{Cf}\p{Z}\p{Default_Ignorable_Code_Point}\s]/u;
+  const silent: string[] = [];
+  for (let cp = 0; cp <= 0x10ffff; cp += 1) {
+    if (cp >= 0xd800 && cp <= 0xdfff) continue;
+    const ch = String.fromCodePoint(cp);
+    if (SILENT_CLASS.test(ch)) silent.push(ch);
+  }
+  silent.push(...[0x2800, 0x3164, 0xffa0, 0xe000, 0x0378].map((cp) => String.fromCodePoint(cp)));
+  const hex = (ch: string) => `U+${ch.codePointAt(0)!.toString(16).toUpperCase()}`;
+  const minimal = (message: Record<string, unknown>) => ({
+    session_id: 'provider-session-07',
+    chat: [message],
+    function_calls: [],
+    call_status: 'timeout',
+  });
+  const integrityOf = (message: Record<string, unknown>) =>
+    adapt(minimal(message))!.event.report.integrity;
+
+  it('U+200E and U+0085 (the re-audit cases) normalize to the exact report the database test ingests', () => {
+    for (const ch of ['\u200e', '\u0085', '\u200e\u0085 ']) {
+      const exact = sample();
+      exact.chat = [{ role: 'user', content: ch, text: 'Não me ligue mais.' }];
+      exact.function_calls = [];
+      expect([hex(ch), adapt(exact)!.event.report]).toEqual([hex(ch), EXACT_REAUDIT3_REPORT]);
+    }
+  });
+
+  it('invariant: silent `content` + speech elsewhere ⇒ INCOMPLETE, for every silent code point', () => {
+    const failures = silent.filter(
+      (ch) =>
+        integrityOf({ role: 'user', content: ch, text: 'Não me ligue mais.' }) !== 'INCOMPLETE' ||
+        integrityOf({ role: 'user', content: `${ch} ${ch}\t`, transcript: 'não ligue' }) !==
+          'INCOMPLETE',
+    );
+    expect(failures.map(hex)).toEqual([]);
+  });
+
+  it('genuine silence is preserved: silent `content` without speech elsewhere stays COMPLETE', () => {
+    const failures = silent.filter(
+      (ch) =>
+        integrityOf({ role: 'user', content: ch }) !== 'COMPLETE' ||
+        // Um campo alternativo que também é só silêncio não é fala.
+        integrityOf({ role: 'user', content: '', text: `${ch}${ch}` }) !== 'COMPLETE',
+    );
+    expect(failures.map(hex)).toEqual([]);
+  });
+
+  it('spoken `content` is kept as speech, whatever the other fields hold', () => {
+    const out = adapt(minimal({ role: 'user', content: '\u200eSim\u0085', text: 'Não.' }))!;
+    expect(out.event.report).toMatchObject({
+      integrity: 'COMPLETE',
+      entries: [{ kind: 'LEAD', text: '\u200eSim\u0085' }],
+    });
+  });
+});
+
 describe('Millis session report adapter — no invented consent', () => {
   const intent = {
     listRevision: 1,

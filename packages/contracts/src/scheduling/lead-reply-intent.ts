@@ -36,6 +36,21 @@ export type LeadReplyIntent =
   | { readonly kind: 'SILENCE' };
 
 /** Forma de comparação (minúsculas, NFC, com acentos, sem pontuação), após NFKC. */
+/**
+ * Critério ÚNICO de presença de fala (reauditoria 4 da PR #184) — usado pelo
+ * classificador (`SILENCE`) e pelo adaptador do relatório pós-chamada (fala em
+ * campo alternativo), para que os dois nunca divirjam. Silêncio = nenhuma
+ * palavra lexical (letra ou dígito; `toMatchForm`) depois de NFKC e de retirar
+ * os caracteres ignoráveis por padrão do Unicode
+ * (`Default_Ignorable_Code_Point`: invisíveis, marcas de direção como U+200E,
+ * preenchedores Hangul…). Espaços de qualquer tipo, controles (ex.: U+0085),
+ * formatação, uso privado, não atribuídos e pontuação nunca são fala.
+ */
+export function isSilentUtterance(text: string): boolean {
+  const visible = text.normalize('NFKC').replace(/\p{Default_Ignorable_Code_Point}/gu, '');
+  return toMatchForm(visible).length === 0;
+}
+
 export function normalizeLeadReply(text: string): string {
   return toMatchForm(text.normalize('NFKC'));
 }
@@ -124,9 +139,9 @@ function isOptOutUtterance(clauses: readonly ReplySentence[]): boolean {
  * permissão (`prepareReply`) e, reduzido, é uma forma conhecida (A1).
  */
 export function classifyLeadReply(text: string): LeadReplyIntent {
+  if (isSilentUtterance(text)) return { kind: 'SILENCE' };
   const prepared = prepareReply(text);
   const normalized = toMatchForm(prepared.text);
-  if (normalized.length === 0) return { kind: 'SILENCE' };
   const clauses = splitSentences(prepared.text);
   if (isOptOutUtterance(clauses)) return { kind: 'OPT_OUT' };
   if (clauses.some(isOptOutMention)) return { kind: 'AMBIGUOUS' };

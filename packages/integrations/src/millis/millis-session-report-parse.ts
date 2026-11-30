@@ -1,3 +1,4 @@
+import { isSilentUtterance } from '@voice-agent/contracts';
 /**
  * E2-V / DEC-077 — leitura ESTRUTURAL do relatório pós-chamada (`session_data_webhook`)
  * da Millis. `PROVIDER-UNVERIFIED`: o formato vem de UMA amostra anonimizada
@@ -76,15 +77,16 @@ function parseToolCalls(value: unknown): MillisChatToolCall[] | null {
   return calls.every((call) => call !== null) ? (calls as MillisChatToolCall[]) : null;
 }
 
-/** Campos estruturais conhecidos de uma mensagem de fala; qualquer outro texto pode ser fala. */
+/**
+ * Campos estruturais conhecidos de uma mensagem de fala; qualquer outro texto
+ * que NÃO seja silêncio pelo critério único (`isSilentUtterance`) pode ser fala.
+ */
 const STRUCTURAL_KEYS = new Set(['role', 'content', 'tool_calls', 'name', 'id', 'type']);
 
 const hasSpeechElsewhere = (item: Record<string, unknown>) =>
   Object.entries(item).some(
     ([key, value]) =>
-      !STRUCTURAL_KEYS.has(key) &&
-      typeof value === 'string' &&
-      !/^[\s\u200B-\u200D\u2060]*$/u.test(value),
+      !STRUCTURAL_KEYS.has(key) && typeof value === 'string' && !isSilentUtterance(value),
   );
 
 function parseSpeech(item: Record<string, unknown>, content: string | null): MillisChatMessage {

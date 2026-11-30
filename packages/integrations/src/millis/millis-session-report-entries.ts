@@ -1,4 +1,5 @@
 import {
+  isSilentUtterance,
   POST_CALL_MAX_ENTRIES,
   POST_CALL_MAX_TEXT,
   type PostCallEntry,
@@ -53,20 +54,17 @@ function parseArguments(raw: string, issues: Set<string>): Record<string, unknow
   return null;
 }
 
-/** Só brancos: `\s` do JS cobre tabs, quebras e espaços Unicode; mais os invisíveis (ZWSP, ZWJ, WJ). */
-const isBlank = (text: string) => /^[\s\u200B-\u200D\u2060]*$/u.test(text);
-
 /**
  * Possível perda de fala:
  * - reauditoria A3: `content` ausente na fala do interlocutor (ex.: `text` no
  *   lugar de `content`) ou do agente sem texto nem ferramenta;
- * - reauditoria 3: `content` vazio OU só com brancos (espaços, tabs, quebras,
- *   espaços Unicode, invisíveis) e texto em outro campo — não é silêncio.
- * Sem texto em outro campo, o silêncio genuíno segue igual.
+ * - reauditorias 3/4: `content` que EQUIVALE A SILÊNCIO pelo critério único
+ *   `isSilentUtterance` (o mesmo do classificador) e fala em outro campo — perda.
+ * Sem fala em outro campo, o silêncio genuíno segue igual.
  */
 function speechLost(message: Speech): boolean {
   if (message.content === null) return message.role === 'user' || message.toolCalls.length === 0;
-  return isBlank(message.content) && message.speechElsewhere;
+  return isSilentUtterance(message.content) && message.speechElsewhere;
 }
 
 function pushText(walk: Walk, message: Speech): void {
