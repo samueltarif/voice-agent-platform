@@ -1,5 +1,5 @@
 {
-  "id": "36db5e8d-2b0b-487d-abf5-67ab371341a2",
+  "id": "aa5c6c8a-decb-4f19-9cc3-70c75149c20d",
   "prevId": "3310c713-6a7f-4446-8060-e3461f5c0c0a",
   "version": "7",
   "dialect": "postgresql",
@@ -6336,6 +6336,12 @@
         "report_end_reason": {
           "name": "report_end_reason",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "opt_out_pending_at": {
+          "name": "opt_out_pending_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },

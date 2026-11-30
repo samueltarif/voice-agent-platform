@@ -2,7 +2,7 @@ import { and, eq, isNotNull, isNull, lt, or } from 'drizzle-orm';
 import { postCallReconciliations } from '../schema/post-call-reconciliations.js';
 import { decideIntent, lockPendingIntent } from './booking-intent-store.js';
 import type { EffectsDeps } from './post-call-effects.js';
-import { adoptOrphanSessions } from './post-call-orphans.js';
+import { adoptOrphanSessions, resumePendingOptOuts } from './post-call-orphans.js';
 import {
   lockReconciliation,
   reconciliationByAttempt,
@@ -34,7 +34,7 @@ export type ReviewResolution = {
 } & ({ readonly sessionId: string } | { readonly attemptId: string });
 
 export type ReviewResolutionResult =
-  'RESOLVED' | 'NOT_FOUND' | 'ALREADY_RECONCILED' | 'NOT_IN_REVIEW';
+  'RESOLVED' | 'NOT_FOUND' | 'ALREADY_RECONCILED' | 'NOT_IN_REVIEW' | 'OPT_OUT_PENDING';
 
 type Row = NonNullable<Awaited<ReturnType<typeof lockReconciliation>>>;
 
@@ -51,6 +51,7 @@ export async function expireOverdue(
 ): Promise<number> {
   const cutoff = new Date(deps.clock().getTime() - input.olderThanMinutes * 60_000);
   await adoptOrphanSessions(deps, cutoff);
+  await resumePendingOptOuts(deps);
   const due = await deps.db
     .select({
       organizationId: postCallReconciliations.organizationId,
@@ -92,6 +93,15 @@ export async function expireOverdue(
   return expired;
 }
 
+/** Quando a decisão humana não pode liberar o telefone. */
+function resolutionBlock(row: Row | null): ReviewResolutionResult | null {
+  if (!row) return 'NOT_FOUND';
+  if (row.status === 'RECONCILED') return 'ALREADY_RECONCILED';
+  if (row.status !== 'NEEDS_REVIEW') return 'NOT_IN_REVIEW';
+  // Reauditoria 2: nenhuma liberação enquanto um opt-out explícito não foi aplicado.
+  return row.optOutPendingAt ? 'OPT_OUT_PENDING' : null;
+}
+
 async function sessionOf(deps: EffectsDeps, input: ReviewResolution): Promise<string | null> {
   if ('sessionId' in input) return input.sessionId;
   const row = await reconciliationByAttempt(deps.db, input);
@@ -118,9 +128,8 @@ export async function resolveReview(
           input as { organizationId: string; attemptId: string },
           true,
         );
-    if (!row) return 'NOT_FOUND';
-    if (row.status === 'RECONCILED') return 'ALREADY_RECONCILED';
-    if (row.status !== 'NEEDS_REVIEW') return 'NOT_IN_REVIEW';
+    const blocked = resolutionBlock(row);
+    if (blocked || !row) return blocked ?? 'NOT_FOUND';
     const now = deps.clock();
     if (pending)
       await decideIntent(tx, pending, { status: 'CANCELED', reason: 'REVIEW_RESOLVED', now });

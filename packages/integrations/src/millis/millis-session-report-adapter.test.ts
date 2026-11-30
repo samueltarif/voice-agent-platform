@@ -189,6 +189,21 @@ describe('Millis session report adapter — ordering is never assumed', () => {
     expect(adapt(silent)!.event.report.integrity).toBe('COMPLETE');
   });
 
+  it('re-audit 2: empty `content` with the speech in another field is a loss, not silence', () => {
+    for (const extra of [{ text: 'Não me ligue mais.' }, { transcript: 'Não me ligue mais.' }]) {
+      const body = sample();
+      body.chat.push({ role: 'user', content: '', ...extra });
+      const out = adapt(body)!;
+      expect(out.issues).toContain('SPEECH_UNREADABLE');
+      expect(out.event.report.integrity).toBe('INCOMPLETE');
+      expect(evaluatePostCallReport(out.event.report, null)).toMatchObject({ complete: false });
+    }
+    // Campos estruturais conhecidos não contam como fala; espaço em branco também não.
+    const benign = sample();
+    benign.chat.push({ role: 'user', content: '', id: 'x', name: 'lead', note: '  ' });
+    expect(adapt(benign)!.event.report.integrity).toBe('COMPLETE');
+  });
+
   it('re-audit A3: a cut utterance keeps its truncation mark and never yields an opt-out request', () => {
     const body = sample();
     body.chat.push({

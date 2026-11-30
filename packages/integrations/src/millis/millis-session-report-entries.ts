@@ -61,7 +61,11 @@ function pushText(walk: Walk, message: Speech): void {
     if (kind === 'LEAD' || message.toolCalls.length === 0) walk.issues.add('SPEECH_UNREADABLE');
     return;
   }
-  if (!message.content) return;
+  if (!message.content) {
+    // Reauditoria 2: `content` vazio com texto em outro campo NÃO é silêncio — é perda.
+    if (message.speechElsewhere) walk.issues.add('SPEECH_UNREADABLE');
+    return;
+  }
   if (message.content.length <= POST_CALL_MAX_TEXT) {
     walk.entries.push({ kind, text: message.content });
     return;

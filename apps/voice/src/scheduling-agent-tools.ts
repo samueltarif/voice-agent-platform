@@ -75,7 +75,7 @@ export function createSchedulingToolDefinitions(
     {
       name: SCHEDULING_REQUEST_BOOKING_TOOL,
       description:
-        'Use SOMENTE depois de ler, palavra por palavra, a confirmationQuestion da opção escolhida (devolvida por scheduling.find_slots) como sua última frase e o interlocutor dizer claramente que aceita. Informe listRevision, a opção e a frase exata de aceite. NÃO marca a reunião: diga apenas que o pedido foi anotado e que a confirmação vem depois da ligação.',
+        'Use SOMENTE depois de ler, palavra por palavra, a confirmationQuestion da opção escolhida (devolvida por scheduling.find_slots) como uma fala própria, sem nada antes (no máximo "Perfeito." ou "Certo.") nem depois, e o interlocutor dizer claramente que aceita. Informe listRevision, a opção e a frase exata de aceite. NÃO marca a reunião. Só se o retorno tiver status PENDING_CONFIRMATION diga que o pedido foi anotado e que a confirmação vem depois da ligação; se o status for REFUSED, NÃO diga que algo foi anotado — fale apenas o texto de recusa devolvido.',
       validateInput: createZodToolValidator(requestBookingArgumentsSchema),
       execute: async (input, context) => {
         assertGrantContext(grant, context);

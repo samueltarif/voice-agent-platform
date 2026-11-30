@@ -28,8 +28,6 @@ import { expireOverdue, resolveReview, type ReviewResolution } from './post-call
  * o claim de envio recusa novas tentativas para o telefone.
  */
 
-const LATE_OPT_OUT = new Set(['REPORT_CONFLICT', 'REPORT_AFTER_RESOLUTION']);
-
 export type PostCallIngestResult =
   | { readonly status: 'RECONCILED' | 'NEEDS_REVIEW'; readonly reasons: readonly string[] }
   | { readonly status: 'DUPLICATE' | 'REJECTED'; readonly reasons: readonly string[] };
@@ -45,7 +43,7 @@ export class DrizzlePostCallReconciliationService {
   async ingest(attempt: PostCallAttempt, report: PostCallReport): Promise<PostCallIngestResult> {
     const step = await recordReport(this.deps.db, { attempt, report, now: this.deps.clock() });
     if (step.kind === 'STOP') {
-      await this.afterStop(attempt, report, step);
+      await this.afterStop(attempt, step);
       return { status: step.status, reasons: [step.reason] };
     }
     const evaluation = evaluatePostCallReport(report, step.pending);
@@ -68,11 +66,12 @@ export class DrizzlePostCallReconciliationService {
    *   conflito e a retenção se recupera em qualquer reentrega (e, sem
    *   reentrega, na decisão humana: `resolveReview`);
    * - reauditoria (relatório tardio): decisões anteriores são preservadas,
-   *   mas um opt-out EXPLÍCITO de fala íntegra é aplicado (idempotente).
+   *   mas um opt-out EXPLÍCITO de fala íntegra é aplicado (idempotente) — a
+   *   partir da pendência gravada junto com o digest, então uma queda depois
+   *   do registro é retomada na reentrega ou em `expireOverdue`.
    */
   private async afterStop(
     attempt: PostCallAttempt,
-    report: PostCallReport,
     step: Extract<RecordStep, { kind: 'STOP' }>,
   ): Promise<void> {
     if (!step.target) return;
@@ -83,9 +82,9 @@ export class DrizzlePostCallReconciliationService {
       const reason = step.status === 'NEEDS_REVIEW' ? step.reason : 'REVIEW_PENDING';
       await this.holdPendingIntent(attempt, reason);
     }
-    if (!LATE_OPT_OUT.has(step.reason)) return;
-    if (evaluatePostCallReport(report, null).optOut !== 'REQUESTED') return;
-    await applyPostCallOptOut(this.deps, { attempt, step: step.target });
+    // Reauditoria 2: aplica toda pendência persistida (inclusive na reentrega duplicada).
+    if (step.target.optOutPending)
+      await applyPostCallOptOut(this.deps, { attempt, step: step.target });
   }
 
   /**

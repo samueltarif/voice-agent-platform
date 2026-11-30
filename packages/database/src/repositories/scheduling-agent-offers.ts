@@ -43,7 +43,7 @@ export interface OfferDeps extends SchedulingEventDeps {
   readonly slots: DrizzleSchedulingSlotRepository;
 }
 
-/** A6 (reauditoria): selo conferido sob R em TODAS as transações de `find_slots`. */
+/** A6 (reauditoria): selo sob R em TODAS as transações de `find_slots`, logo após S (antes do cache). */
 const sealed = (tx: DatabaseExecutor, binding: SchedulingBinding) =>
   isSessionSealedLocked(tx, {
     organizationId: binding.organizationId,
@@ -61,9 +61,9 @@ function issueList(
 ): Promise<FindSlotsResult> {
   return deps.db.transaction(async (tx) => {
     const locked = await lockProtocol(tx, input.binding);
+    if (await sealed(tx, input.binding)) return refused('SESSION_NOT_ACTIVE');
     const post = await gate(tx, locked, { ...input.gate, now: deps.clock() });
     if (post.done) return post.done;
-    if (await sealed(tx, input.binding)) return refused('SESSION_NOT_ACTIVE');
     const list: ProtocolOfferList = {
       revision: locked!.row.state.maxRevision + 1,
       queryKey: input.gate.queryKey,
@@ -100,9 +100,10 @@ function voidPrevious(
 ): Promise<FindSlotsResult> {
   return deps.db.transaction(async (tx) => {
     const locked = await lockProtocol(tx, input.binding);
+    // Reauditoria 2: selo ANTES de qualquer retorno do cache ou alteração da lista.
+    if (await sealed(tx, input.binding)) return refused('SESSION_NOT_ACTIVE');
     const post = await gate(tx, locked, { ...input.gate, now: deps.clock() });
     if (post.done) return post.done;
-    if (await sealed(tx, input.binding)) return refused('SESSION_NOT_ACTIVE');
     const applied = await voidLists(tx, locked!, deps.clock());
     return applied.step.ignored ? refused('OFFER_NOT_CURRENT') : input.result;
   });

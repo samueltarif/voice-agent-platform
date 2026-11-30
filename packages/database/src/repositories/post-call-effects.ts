@@ -11,7 +11,7 @@ import type { DatabaseInstance } from '../client/connection.js';
 import { lockLead } from './lead-status-writer.js';
 import type { DrizzleMeetingBookingService } from './meeting-booking-service.js';
 import { bookAcceptedIntent } from './post-call-booking.js';
-import { lockCurrentReport } from './post-call-reconciliation-store.js';
+import { lockCurrentReport, updateReconciliation } from './post-call-reconciliation-store.js';
 import type { DatabaseExecutor } from './database-executor.js';
 import type { OptOutTarget, PostCallAttempt, RecordStep } from './post-call-record.js';
 import { recordCanonicalOptOut } from './scheduling-agent-opt-out.js';
@@ -64,6 +64,8 @@ export async function applyPostCallOptOut(
     const now = deps.clock();
     const key = { organizationId, sessionId: step.sessionId };
     await closePendingIntent(tx, key, { status: 'CANCELED', reason: 'OPT_OUT', now });
+    // Reauditoria 2: a pendência é limpa na MESMA transação da supressão (I → R → P).
+    await updateReconciliation(tx, key, { optOutPendingAt: null });
     await recordCanonicalOptOut(tx, locked, {
       lead,
       organizationId,

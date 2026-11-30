@@ -60,6 +60,12 @@ export const postCallReconciliations = pgTable(
     reportDigest: text('report_digest'),
     reportReceivedAt: timestamp('report_received_at', { withTimezone: true }),
     reportEndReason: text('report_end_reason'),
+    /**
+     * Reauditoria 2: opt-out EXPLÍCITO de fala íntegra visto num relatório e
+     * ainda não aplicado. Gravado junto com o digest; limpo na MESMA transação
+     * da supressão; retomado por `expireOverdue`; bloqueia a liberação humana.
+     */
+    optOutPendingAt: timestamp('opt_out_pending_at', { withTimezone: true }),
     /** M2: digests de relatórios CONFLITANTES já registrados (a reentrega preserva a decisão humana). */
     conflictDigests: text('conflict_digests')
       .array()

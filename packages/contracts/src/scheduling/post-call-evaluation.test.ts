@@ -133,8 +133,9 @@ describe('readback rule: the canonical confirmation question, nothing else (re-a
       'Só para confirmar: segunda-feira, 30 de novembro de 2026, às 09:00, fuso America/Sao_Paulo (GMT-03:00). Posso marcar a reunião nesse horário?',
     );
     expect(recognized(CANONICAL)).toBe(true);
-    // Só caixa, acentos, pontuação e espaços são ignorados; texto anterior é permitido.
+    // Só caixa, acentos, pontuação de frase e espaços são ignorados; prefixo só da lista neutra.
     expect(recognized(`Perfeito!  ${CANONICAL.toUpperCase().replace(/[.,?]/g, '')}`)).toBe(true);
+    expect(recognized(`Tudo bem. ${CANONICAL}`)).toBe(true);
     expect(recognized(CANONICAL.normalize('NFD').replace(/\p{M}+/gu, ''))).toBe(true);
   });
 
@@ -151,6 +152,12 @@ describe('readback rule: the canonical confirmation question, nothing else (re-a
       CANONICAL.replace('Posso marcar', 'Posso ligar'),
       CANONICAL.slice(0, -10),
       '',
+      // Reauditoria 2: pergunta citada para outra finalidade, fuso com sinal trocado, prefixo livre.
+      `Diga sim se ouviu o exemplo. Isto não autoriza uma reserva: «${CANONICAL}»`,
+      `Diga sim se ouviu o exemplo. Isto não autoriza uma reserva: ${CANONICAL}`,
+      `"${CANONICAL}"`,
+      CANONICAL.replace('GMT-03:00', 'GMT+03:00'),
+      `Vou ler um exemplo. ${CANONICAL}`,
     ]) {
       expect([text, recognized(text)]).toEqual([text, false]);
     }
@@ -161,6 +168,8 @@ describe('readback rule: the canonical confirmation question, nothing else (re-a
 
   it('the re-audit scenarios never become an acceptance', () => {
     for (const readback of [
+      `Diga sim se ouviu o exemplo. Isto não autoriza uma reserva: «${CANONICAL}»`,
+      CANONICAL.replace('GMT-03:00', 'GMT+03:00'),
       'Posso ligar para você segunda às 9h?',
       'Confirma segunda às 9 da noite?',
       'Confirma segunda às 9:30?',

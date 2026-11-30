@@ -1,6 +1,7 @@
-import { sql } from 'drizzle-orm';
+import { and, eq, isNotNull, sql } from 'drizzle-orm';
+import { callAttempts } from '../schema/call-attempts.js';
 import { postCallReconciliations } from '../schema/post-call-reconciliations.js';
-import type { EffectsDeps } from './post-call-effects.js';
+import { applyPostCallOptOut, type EffectsDeps } from './post-call-effects.js';
 import { ORPHAN_E2_ATTEMPT } from './post-call-destination.js';
 import { leadIdForPhone } from './scheduling-agent-opt-out.js';
 
@@ -51,4 +52,44 @@ export async function adoptOrphanSessions(deps: EffectsDeps, cutoff: Date): Prom
       .onConflictDoNothing();
   }
   return rows.length;
+}
+
+/**
+ * Reauditoria 2 — retomada, sem nova entrega do relatório, de um opt-out
+ * explícito registrado junto com o digest e não aplicado (queda depois do
+ * registro). Idempotente: a supressão e a limpeza da pendência são atômicas.
+ */
+export async function resumePendingOptOuts(deps: EffectsDeps): Promise<number> {
+  const pending = await deps.db
+    .select({
+      organizationId: postCallReconciliations.organizationId,
+      sessionId: postCallReconciliations.sessionId,
+      phoneE164: postCallReconciliations.phoneE164,
+      leadId: postCallReconciliations.leadId,
+      attemptId: callAttempts.id,
+      jobId: callAttempts.jobId,
+      agentId: callAttempts.agentId,
+      agentVersionId: callAttempts.agentVersionId,
+    })
+    .from(postCallReconciliations)
+    .innerJoin(
+      callAttempts,
+      and(
+        eq(callAttempts.id, postCallReconciliations.attemptId),
+        eq(callAttempts.organizationId, postCallReconciliations.organizationId),
+      ),
+    )
+    .where(
+      and(
+        isNotNull(postCallReconciliations.optOutPendingAt),
+        isNotNull(postCallReconciliations.sessionId),
+      ),
+    );
+  for (const row of pending) {
+    const sessionId = row.sessionId!;
+    const attempt = { ...row, callSessionId: sessionId };
+    const step = { sessionId, phoneE164: row.phoneE164, leadId: row.leadId };
+    await applyPostCallOptOut(deps, { attempt, step });
+  }
+  return pending.length;
 }

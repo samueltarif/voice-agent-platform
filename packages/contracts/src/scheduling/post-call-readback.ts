@@ -7,20 +7,34 @@ import { renderReadbackSpeech, renderSlotLabel } from './scheduling-speech.js';
  * (`renderReadbackSpeech` + `renderSlotLabel`: dia, data, hora e fuso), e
  * que a ferramenta `scheduling.find_slots` devolve em `confirmationQuestion`.
  *
- * Não há interpretação de linguagem natural: a comparação ignora só
- * maiúsculas, acentos, pontuação e espaços. Qualquer paráfrase, outra
- * finalidade ("posso ligar…"), outro período ("9 da noite"), alternativa
- * depois da pergunta ou texto não literal ⇒ não reconhecido ⇒ revisão humana.
+ * Não há interpretação de linguagem natural (reauditoria 2): a fala INTEIRA
+ * do agente precisa ser a pergunta canônica, opcionalmente precedida de UM
+ * prefixo neutro desta lista fechada. A comparação ignora só maiúsculas,
+ * acentos, espaços e a pontuação de frase (`. , ! ? ; :`); aspas, sinais
+ * (`+`/`-` do fuso), parênteses e qualquer outro texto são preservados —
+ * pergunta citada, dentro de outra finalidade ("Isto não autoriza…"), com
+ * fuso trocado, paráfrase ou alternativa ⇒ não reconhecido ⇒ revisão humana.
  * (E2-V: `strict` não garante reprodução literal — a consequência é revisão,
  * nunca reserva.)
  */
+
+export const NEUTRAL_READBACK_PREFIXES = [
+  'perfeito',
+  'otimo',
+  'certo',
+  'combinado',
+  'entendi',
+  'tudo bem',
+  'muito bem',
+] as const;
 
 const normalize = (text: string) =>
   text
     .normalize('NFD')
     .replace(/\p{M}+/gu, '')
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .replace(/[.,!?;:]+/gu, ' ')
+    .replace(/\s+/gu, ' ')
     .trim();
 
 export function canonicalReadback(startsAt: string, timeZone: string): string {
@@ -35,5 +49,6 @@ export function endsWithCanonicalReadback(
   if (!text) return false;
   const spoken = normalize(text);
   const canonical = normalize(canonicalReadback(startsAt, timeZone));
-  return spoken === canonical || spoken.endsWith(` ${canonical}`);
+  if (spoken === canonical) return true;
+  return NEUTRAL_READBACK_PREFIXES.some((prefix) => spoken === `${prefix} ${canonical}`);
 }

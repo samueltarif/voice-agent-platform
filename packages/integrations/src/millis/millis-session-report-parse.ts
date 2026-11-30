@@ -23,6 +23,11 @@ export type MillisChatMessage =
       readonly role: 'user' | 'assistant';
       readonly content: string | null;
       readonly toolCalls: readonly MillisChatToolCall[];
+      /**
+       * Reauditoria 2 (A3): há texto não vazio em OUTRO campo da mensagem
+       * (ex.: `text`) — fala possivelmente fora de `content`.
+       */
+      readonly speechElsewhere: boolean;
     }
   | { readonly role: 'tool'; readonly name: string | null; readonly toolCallId: string | null }
   /** Papel, conteúdo ou chamada fora do formato observado. */
@@ -71,12 +76,20 @@ function parseToolCalls(value: unknown): MillisChatToolCall[] | null {
   return calls.every((call) => call !== null) ? (calls as MillisChatToolCall[]) : null;
 }
 
+/** Campos estruturais conhecidos de uma mensagem de fala; qualquer outro texto pode ser fala. */
+const STRUCTURAL_KEYS = new Set(['role', 'content', 'tool_calls', 'name', 'id', 'type']);
+
+const hasSpeechElsewhere = (item: Record<string, unknown>) =>
+  Object.entries(item).some(
+    ([key, value]) => !STRUCTURAL_KEYS.has(key) && typeof value === 'string' && value.trim() !== '',
+  );
+
 function parseSpeech(item: Record<string, unknown>, content: string | null): MillisChatMessage {
   const role = item.role;
   if (role !== 'user' && role !== 'assistant') return OTHER;
   const toolCalls = parseToolCalls(item.tool_calls);
   if (!toolCalls || (role === 'user' && toolCalls.length > 0)) return OTHER;
-  return { role, content, toolCalls };
+  return { role, content, toolCalls, speechElsewhere: hasSpeechElsewhere(item) };
 }
 
 function parseMessage(item: unknown): MillisChatMessage {
