@@ -83,11 +83,15 @@ function parseToolCalls(value: unknown): MillisChatToolCall[] | null {
  */
 const STRUCTURAL_KEYS = new Set(['role', 'content', 'tool_calls', 'name', 'id', 'type']);
 
+/** Reauditoria 5 (autorrevisão P6): fala em qualquer profundidade (objeto/lista), não só texto direto. */
+function containsSpeech(value: unknown, depth = 0): boolean {
+  if (typeof value === 'string') return !isSilentUtterance(value);
+  if (depth >= 8 || typeof value !== 'object' || value === null) return false;
+  return Object.values(value).some((inner) => containsSpeech(inner, depth + 1));
+}
+
 const hasSpeechElsewhere = (item: Record<string, unknown>) =>
-  Object.entries(item).some(
-    ([key, value]) =>
-      !STRUCTURAL_KEYS.has(key) && typeof value === 'string' && !isSilentUtterance(value),
-  );
+  Object.entries(item).some(([key, value]) => !STRUCTURAL_KEYS.has(key) && containsSpeech(value));
 
 function parseSpeech(item: Record<string, unknown>, content: string | null): MillisChatMessage {
   const role = item.role;

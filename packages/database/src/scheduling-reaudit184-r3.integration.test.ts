@@ -10,9 +10,10 @@ import {
   type DurableOutboundFixture,
 } from './test-support/durable-outbound-fixtures.js';
 import { closeAttempt, stateOf } from './test-support/post-call-audit-support.js';
-import { SILENT_TIMELINE } from './test-support/post-call-timelines.js';
+import { bookingTimeline, SILENT_TIMELINE } from './test-support/post-call-timelines.js';
 import {
   createAgentScenario,
+  offerAndRequest,
   postCallAttemptOf,
   postCallReport,
   reconciliationOf,
@@ -71,6 +72,60 @@ describe('re-audit #184 round 3', () => {
       meetings: 0,
       intents: [],
       reconciliation: { status: 'NEEDS_REVIEW', reasons: ['HISTORY_INCOMPLETE'] },
+      suppressions: 0,
+      commercial: ['CREATED:NEW'],
+      nextClaim: 'POST_CALL_RECONCILIATION_PENDING',
+    });
+  });
+
+  it('re-audit 5, case 1 ("_" + text): with an open booking intent — zero meetings, next claim blocked', async () => {
+    clock.set(SCHEDULING_TEST_NOW);
+    const s0 = await createAgentScenario(tdb.db, { fx });
+    await offerAndRequest(service, s0.scope);
+    await closeAttempt(tdb.db, {
+      organizationId: s0.scope.organizationId,
+      attemptId: s0.attemptId,
+    });
+    const attempt = await postCallAttemptOf(tdb.db, s0);
+    // Mesmo relatório normalizado que o adaptador produz para o caso exato (teste do adaptador).
+    expect((await reports.ingest(attempt, EXACT_REAUDIT3_REPORT)).status).toBe('NEEDS_REVIEW');
+    expect(await stateOf(tdb.db, s0)).toMatchObject({
+      meetings: 0,
+      intents: ['NEEDS_REVIEW:HISTORY_INCOMPLETE'],
+      reconciliation: {
+        status: 'NEEDS_REVIEW',
+        reasons: ['HISTORY_INCOMPLETE', 'BOOKING_HISTORY_INCOMPLETE'],
+      },
+      suppressions: 0,
+      nextClaim: 'POST_CALL_RECONCILIATION_PENDING',
+    });
+  });
+
+  it('re-audit 5, case 2 (tool call + text on the assistant): canonical "sim" still books nothing', async () => {
+    clock.set(SCHEDULING_TEST_NOW);
+    const s0 = await createAgentScenario(tdb.db, { fx });
+    const { listRevision } = await offerAndRequest(service, s0.scope);
+    await closeAttempt(tdb.db, {
+      organizationId: s0.scope.organizationId,
+      attemptId: s0.attemptId,
+    });
+    const attempt = await postCallAttemptOf(tdb.db, s0);
+    // Forma normalizada do caso exato: [AGENT canônica, LEAD "Sim.", TOOL_CALL], INCOMPLETE.
+    const report = postCallReport(bookingTimeline({ listRevision }), {
+      ordering: 'UNKNOWN',
+      integrity: 'INCOMPLETE',
+    });
+    expect(await reports.ingest(attempt, report)).toEqual({
+      status: 'NEEDS_REVIEW',
+      reasons: ['HISTORY_INCOMPLETE', 'BOOKING_HISTORY_INCOMPLETE'],
+    });
+    expect(await stateOf(tdb.db, s0)).toEqual({
+      meetings: 0,
+      intents: ['NEEDS_REVIEW:HISTORY_INCOMPLETE'],
+      reconciliation: {
+        status: 'NEEDS_REVIEW',
+        reasons: ['HISTORY_INCOMPLETE', 'BOOKING_HISTORY_INCOMPLETE'],
+      },
       suppressions: 0,
       commercial: ['CREATED:NEW'],
       nextClaim: 'POST_CALL_RECONCILIATION_PENDING',

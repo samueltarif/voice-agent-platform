@@ -40,7 +40,7 @@ export type LeadReplyIntent =
  * Critério ÚNICO de presença de fala (reauditoria 4 da PR #184) — usado pelo
  * classificador (`SILENCE`) e pelo adaptador do relatório pós-chamada (fala em
  * campo alternativo), para que os dois nunca divirjam. Silêncio = nenhuma
- * palavra lexical (letra ou dígito; `toMatchForm`) depois de NFKC e de retirar
+ * letra ou dígito depois de NFKC e de retirar
  * os caracteres ignoráveis por padrão do Unicode
  * (`Default_Ignorable_Code_Point`: invisíveis, marcas de direção como U+200E,
  * preenchedores Hangul…). Espaços de qualquer tipo, controles (ex.: U+0085),
@@ -48,7 +48,9 @@ export type LeadReplyIntent =
  */
 export function isSilentUtterance(text: string): boolean {
   const visible = text.normalize('NFKC').replace(/\p{Default_Ignorable_Code_Point}/gu, '');
-  return toMatchForm(visible).length === 0;
+  // Reauditoria 5: só letra ou dígito é fala — `_` (marcador interno de citação
+  // do classificador) e qualquer outro símbolo cru não são.
+  return !/[\p{L}\p{N}]/u.test(visible);
 }
 
 export function normalizeLeadReply(text: string): string {

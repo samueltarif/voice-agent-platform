@@ -310,11 +310,141 @@ describe('Millis session report adapter — single speech criterion (re-audit #1
     expect(failures.map(hex)).toEqual([]);
   });
 
-  it('spoken `content` is kept as speech, whatever the other fields hold', () => {
+  it('spoken `content` is kept, but speech in another field still makes the history incomplete (re-audit 5)', () => {
     const out = adapt(minimal({ role: 'user', content: '\u200eSim\u0085', text: 'Não.' }))!;
     expect(out.event.report).toMatchObject({
-      integrity: 'COMPLETE',
+      integrity: 'INCOMPLETE',
       entries: [{ kind: 'LEAD', text: '\u200eSim\u0085' }],
+    });
+    const clean = adapt(minimal({ role: 'user', content: '\u200eSim\u0085' }))!;
+    expect(clean.event.report.integrity).toBe('COMPLETE');
+  });
+});
+
+describe('Millis session report adapter — coverage matrix (re-audit #184 round 5)', () => {
+  const ABSENT = Symbol('absent');
+  const CONTENTS: Array<[string, unknown]> = [
+    ['absent', ABSENT],
+    ['null', null],
+    ['empty', ''],
+    ['symbols', '... ?!'],
+    ['spaces', ' \t\n\u00a0'],
+    ['invisible', '\u200e\u0085\u200b'],
+    ['underscore', '_'],
+    ['speech', 'Sim, pode marcar.'],
+  ];
+  const ALTERNATIVES: Array<[string, Record<string, unknown>, boolean]> = [
+    ['absent', {}, false],
+    ['empty', { text: '' }, false],
+    ['blank', { text: ' \u200e ' }, false],
+    ['speech', { text: 'Não me ligue mais.' }, true],
+    ['nested speech', { text: { value: 'Não me ligue mais.' } }, true],
+    ['nested silence', { extra: ['\u200e', { x: '_' }] }, false],
+  ];
+  const TOOL_CALL = {
+    id: 'c1',
+    type: 'function',
+    function: { name: 'e2v_consultar_agenda', arguments: '{"preferencia":"x"}' },
+  };
+  const body = (message: Record<string, unknown>) => ({
+    session_id: 'provider-session-07',
+    chat: [message],
+    function_calls: [],
+    call_status: 'timeout',
+  });
+
+  /** Oráculo escrito a partir do INVARIANTE, não do código. */
+  function expected(c: string, altSpeech: boolean, role: string, tools: boolean) {
+    if (role === 'user' && tools) return 'INCOMPLETE'; // formato não reconhecido
+    if (altSpeech) return 'INCOMPLETE'; // fala em campo alternativo
+    if ((c === 'absent' || c === 'null') && (role === 'user' || !tools)) return 'INCOMPLETE';
+    return 'COMPLETE';
+  }
+
+  it('no potentially lost speech ever yields a complete history (192 combinations)', () => {
+    const failures: string[] = [];
+    for (const [cName, content] of CONTENTS) {
+      for (const [aName, alt, altSpeech] of ALTERNATIVES) {
+        for (const role of ['user', 'assistant']) {
+          for (const tools of [false, true]) {
+            const message: Record<string, unknown> = { role, ...alt };
+            if (content !== ABSENT) message.content = content;
+            if (tools) message.tool_calls = [TOOL_CALL];
+            const report = adapt(body(message))!.event.report;
+            const want = expected(cName, altSpeech, role, tools);
+            const label = `${role}|tools=${tools}|content=${cName}|alt=${aName}`;
+            if (report.integrity !== want) failures.push(`${label}: ${report.integrity}`);
+            const toolKept = report.entries.some((e) => e.kind === 'TOOL_CALL');
+            if (role === 'assistant' && tools && !toolKept)
+              failures.push(`${label}: tool call lost`);
+            const spoken = report.entries.some(
+              (e) => 'text' in e && e.text === 'Sim, pode marcar.',
+            );
+            if (cName === 'speech' && !(role === 'user' && tools) && !spoken) {
+              failures.push(`${label}: valid content lost`);
+            }
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  it('legitimate tool-only assistant messages stay complete and keep the call', () => {
+    const report = adapt(body({ role: 'assistant', content: null, tool_calls: [TOOL_CALL] }))!.event
+      .report;
+    expect(report).toMatchObject({ integrity: 'COMPLETE', entries: [{ kind: 'TOOL_CALL' }] });
+  });
+
+  it('exact case 1: content "_" + text "Não me ligue mais." ⇒ the exact report the database test ingests', () => {
+    const exact = sample();
+    exact.chat = [{ role: 'user', content: '_', text: 'Não me ligue mais.' }];
+    exact.function_calls = [];
+    expect(adapt(exact)!.event.report).toEqual(EXACT_REAUDIT3_REPORT);
+  });
+
+  it('exact case 2: assistant tool call with content null and text "Aguarde, o horário está errado."', () => {
+    const readback = canonicalReadback('2026-11-30T12:00:00.000Z', 'America/Sao_Paulo');
+    const args = { listRevision: 1, option: 1, leadConfirmation: 'Sim.' };
+    const exact = sample();
+    exact.chat = [
+      { role: 'assistant', content: readback },
+      { role: 'user', content: 'Sim.' },
+      {
+        role: 'assistant',
+        content: null,
+        text: 'Aguarde, o horário está errado.',
+        tool_calls: [
+          {
+            id: 'c1',
+            type: 'function',
+            function: { name: 'scheduling_request_booking', arguments: JSON.stringify(args) },
+          },
+        ],
+      },
+    ];
+    exact.function_calls = [
+      {
+        name: 'scheduling_request_booking',
+        params: { ...args, session_id: 'provider-session-07' },
+      },
+    ];
+    const toolNames = new Map([['scheduling_request_booking', 'scheduling.request_booking']]);
+    const out = adapt(exact, toolNames)!;
+    expect(out.issues).toContain('SPEECH_UNREADABLE');
+    expect(out.event.report).toMatchObject({
+      ordering: 'UNKNOWN',
+      integrity: 'INCOMPLETE',
+      entries: [
+        { kind: 'AGENT', text: readback },
+        { kind: 'LEAD', text: 'Sim.' },
+        { kind: 'TOOL_CALL', toolName: 'scheduling.request_booking', arguments: args },
+      ],
+    });
+    const intent = { ...args, startsAt: '2026-11-30T12:00:00.000Z', timeZone: 'America/Sao_Paulo' };
+    expect(evaluatePostCallReport(out.event.report, intent).booking).toEqual({
+      decision: 'REVIEW',
+      reason: 'HISTORY_INCOMPLETE',
     });
   });
 });

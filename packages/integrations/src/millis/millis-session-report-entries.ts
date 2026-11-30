@@ -55,24 +55,24 @@ function parseArguments(raw: string, issues: Set<string>): Record<string, unknow
 }
 
 /**
- * Possível perda de fala:
- * - reauditoria A3: `content` ausente na fala do interlocutor (ex.: `text` no
- *   lugar de `content`) ou do agente sem texto nem ferramenta;
- * - reauditorias 3/4: `content` que EQUIVALE A SILÊNCIO pelo critério único
- *   `isSilentUtterance` (o mesmo do classificador) e fala em outro campo — perda.
- * Sem fala em outro campo, o silêncio genuíno segue igual.
+ * Possível perda de fala (invariante: nenhuma fala potencialmente perdida deixa
+ * o histórico completo):
+ * - fala em QUALQUER campo alternativo (reauditoria 5) — independentemente do
+ *   que `content` traga (silêncio, `_`, fala válida) e de haver `tool_calls`;
+ * - `content` ausente/nulo no interlocutor, ou no agente sem ferramenta.
+ * Mensagem do agente só com ferramenta (`content` nulo, sem texto alternativo) é legítima.
+ * Uma fala válida em `content` continua registrada mesmo quando há perda ao lado.
  */
 function speechLost(message: Speech): boolean {
-  if (message.content === null) return message.role === 'user' || message.toolCalls.length === 0;
-  return isSilentUtterance(message.content) && message.speechElsewhere;
+  if (message.speechElsewhere) return true;
+  return message.content === null && (message.role === 'user' || message.toolCalls.length === 0);
 }
 
 function pushText(walk: Walk, message: Speech): void {
-  if (speechLost(message)) {
-    walk.issues.add('SPEECH_UNREADABLE');
-    return;
-  }
-  if (!message.content) return;
+  const lost = speechLost(message);
+  if (lost) walk.issues.add('SPEECH_UNREADABLE');
+  // Silêncio ao lado de uma perda não vira fala; fala válida em `content` é mantida.
+  if (!message.content || (lost && isSilentUtterance(message.content))) return;
   const kind = message.role === 'user' ? 'LEAD' : 'AGENT';
   if (message.content.length <= POST_CALL_MAX_TEXT) {
     walk.entries.push({ kind, text: message.content });
