@@ -2,6 +2,8 @@
 
 > **Status:** estrutura **APROVADA** pelo operador em 07/12/2026 (DEC-078). **Execução NÃO autorizada:** cada bloco só começa com autorização expressa própria. Este documento não autoriza código, ligações, gastos, merge, migrations em bancos existentes nem configuração de fornecedores.
 >
+> **Atualização de 07/12/2026, 16h39 (DEC-080):** Bloco 1 **encerrado formalmente** com as ressalvas do §7 (não é aprovação comercial nem validação telefônica completa da VAP; custo oficial US$ 1,34). Decisões de entrada do Bloco 2 **aprovadas** (§8.1). Integração por PR única autorizada, **merge não autorizado** (§11). Requisitos de voz e do LLM acrescentados (§8.6). **O desenvolvimento funcional do Bloco 2 continua NÃO autorizado.**
+>
 > **Atualização de 07/12/2026, 14h40 (ajustes finais do planejamento):** Bloco 2 em quatro marcos com critérios de aceitação, testes e critérios transversais (§8); configuração comercial e naturalidade com marcos (§8.5–§8.6); Bloco 3 separado em Gate A, validações complementares e Gate B (§9); destino das validações inconclusivas (§10); integração da branch (§11).
 >
 > **Atualização de 07/12/2026 (consolidação do Bloco 1):** o Bloco 1 foi preparado offline e **executado** dentro do orçamento autorizado (US$ 1,34 de US$ 5,00). Resultado, critérios de saída e requisitos estão no §7. A proposta de organização do Bloco 2 em entregas está no §8, e os cenários do Bloco 3, no §9. O encerramento formal do Bloco 1 e a autorização do Bloco 2 dependem do operador.
@@ -84,9 +86,10 @@ Hipóteses a validar (relatório de 02/12, §3; `E2V_RESEARCH_AND_VALIDATION.md`
 
 1. ~~Autorização e orçamento do Bloco 1~~ — autorizado e executado em 07/12/2026 (US$ 5,00 / interrupção US$ 4,00 / US$ 1,50 por ligação).
 2. ~~Destino das PRs #150–#155~~ — encerradas em 07/12/2026 como substituídas pela DEC-078; branches preservadas (§6).
-3. Encerramento formal do Bloco 1, com as ressalvas do §7.
-4. Decisões de entrada do Bloco 2 (§8.1), inclusive a barreira concorrente universal.
-5. Autorização do Bloco 2, na organização do §8.
+3. ~~Encerramento formal do Bloco 1~~ — aprovado em 07/12/2026, com as ressalvas do §7 (DEC-080).
+4. ~~Decisões de entrada do Bloco 2 (§8.1)~~ — aprovadas em 07/12/2026 (DEC-080), inclusive a barreira concorrente universal.
+5. Autorização do Bloco 2 (desenvolvimento funcional), na organização do §8.
+5a. Autorização do merge da PR de integração do Bloco 1 (§11), depois do gate Windows do operador.
 6. NUM-0 antes do Bloco 3.
 
 ## 5. Riscos residuais da E2 que os blocos precisam tratar
@@ -166,7 +169,9 @@ Relatório completo: [`docs/research/e2v2/E2V2_RESULTS.md`](../research/e2v2/E2V
 
 Mantém integralmente o escopo aprovado de E3 + E4 + E5 e as entregas B2-0 a B2-7, incorporando os requisitos do Bloco 1. Nada aqui autoriza implementação.
 
-### 8.1 Decisões de entrada (operador)
+### 8.1 Decisões de entrada (operador) — APROVADAS em 07/12/2026 (DEC-080)
+
+As cinco decisões abaixo foram aprovadas como estão descritas. Na decisão 5, a resposta foi **sim**: a ocupação do destino vale para qualquer tentativa da mesma organização, inclusive entre campanhas legadas. A decisão 4 inclui a ressalva: fixture reprovada fica em quarentena e é tratada na B2-0 antes de compartilhar, sem atrasar a integração do Bloco 1.
 
 1. **Correlação:** agente temporário **exclusivo por tentativa** como âncora obrigatória enquanto nenhum identificador da Twilio for observado no relatório. Hoje a Opção A da DEC-073 é provisória.
 2. **Confirmação de agenda:** texto conversacional da pergunta canônica, que altera o texto da DEC-077 mas a mantém canônica, inequívoca e determinística. Inclui o tratamento das despedidas depois do aceite (§8.5).
@@ -326,7 +331,7 @@ Os grupos são marcos, **não** uma quantidade obrigatória de PRs. Não há mer
 
 ### 8.6 Naturalidade — marcos de entrega
 
-Nenhum parâmetro não comprovado é exposto como funcionalidade garantida. Detalhes: `docs/plans/AGENT_CONVERSATIONAL_NATURALNESS_REQUIREMENT.md` §7.
+Nenhum parâmetro não comprovado é exposto como funcionalidade garantida. Detalhes: `docs/plans/AGENT_CONVERSATIONAL_NATURALNESS_REQUIREMENT.md` §7 e §8 (parâmetros de voz e do LLM: comprovado × documentado × não validado).
 
 | Controle | Evidência atual | Bloco 2 | Bloco 3 | Antes do piloto (Gate B) |
 | :- | :- | :- | :- | :- |
@@ -339,6 +344,8 @@ Nenhum parâmetro não comprovado é exposto como funcionalidade garantida. Deta
 | `voice.settings` (ritmo, estabilidade), `vad_threshold` | Não testados | Não entra | **Validação** | Expor só o que for comprovado |
 | Entonação, volume, pronúncia (incluindo números) | Problemas relatados; causa não isolada | Não entra | **Investigação** (voz, modelo, texto) | Critério de aceitação do operador |
 | Prévia de voz e custo por provedor | Sem API identificada | Não entra | Definir solução | Custo exibido antes do uso |
+| Modelo de síntese (`voice.model`), estabilidade, similaridade, expressividade, velocidade, volume (DEC-080) | Modelo e `voice.settings` documentados na Millis; similaridade, expressividade e volume não documentados; nada medido | Só experimental oculto, se entrar | **Validação** (inclusive oscilações da voz Diego) | Expor só o que for comprovado |
+| Temperatura do LLM (`llm.temperature`), separada da voz | Documentada; ecoada no relatório; efeito não medido | Só experimental oculta, se entrar | **Validação** | Expor só o que for comprovado |
 
 ### 8.7 Validação do Bloco 2
 
@@ -365,7 +372,9 @@ Nenhum parâmetro não comprovado é exposto como funcionalidade garantida. Deta
 | **Bloco 3** | Opt-out pedido pelo interlocutor; aceite canônico ponta a ponta; recuperação do relatório de ligação atendida; reentrega; cabeçalho (> 1 amostra); correlação na plataforma real; prospecção completa; ocupada e recusada; vozes e perfis |
 | **Antes do piloto comercial (Gate B)** | Critérios (c) e (d) da Media Bridge medidos em volume; critério (b) durante o piloto supervisionado; aceitação da naturalidade; conformidade da coleta (LGPD); NUM-0 e regras de telemarketing; custo por minuto com número brasileiro; `SECURITY.md` §11 e produção; integrações com escrita continuam bloqueadas |
 
-## 11. Integração da branch experimental à `main` (proposta; sem PR nem merge sem autorização)
+## 11. Integração da branch experimental à `main`
+
+**Atualização de 07/12/2026, 16h39 (DEC-080):** PR única **autorizada e aberta** com as verificações abaixo (1–3 e 5) executadas no HEAD final. O **merge não está autorizado**: depende do gate Windows do operador (4) e de autorização expressa. As quatro fixtures são geradas localmente pelo operador (`experiments/e2v2-telephony/FIXTURES.md`) e **não** bloqueiam a integração.
 
 **Uma única PR** com a branch `exp/e2v2-telephony` como está, merge com commit de merge preservando os commits, porque a documentação aponta para o harness e a B2-0 usa o analisador e o anonimizador dele.
 

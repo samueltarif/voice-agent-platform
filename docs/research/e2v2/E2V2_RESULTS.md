@@ -4,6 +4,8 @@
 > **Escopo desta consolidação:** técnico e documental. Não inicia o Bloco 2, não implementa correções, não faz ligações nem consome créditos, não altera agentes existentes, não faz merge.
 > **Fontes:** `E2V2-Evidencias.zip` do operador (SHA-256 `daea18b6…870d`), consolidação escrita do operador (07/12/2026, 13:44) e leitura dirigida do código da `main`. Evidência sanitizada: [`evidence/E2V2_EVIDENCE_SANITIZED.json`](evidence/E2V2_EVIDENCE_SANITIZED.json). Os relatórios brutos (`raw/`) ficaram só no computador do operador e **não** foram recebidos nem versionados.
 
+> **Encerramento formal (07/12/2026, 16h39 — DEC-080):** Bloco 1 **encerrado com as ressalvas e lacunas registradas** neste relatório. **Não** é aprovação comercial nem validação telefônica completa da VAP. Custo oficial: **US$ 1,34**. O modelo de voz `eleven_multilingual_v2` foi escolhido pelo operador no painel **depois** dos experimentos; nenhum achado deste relatório é atribuído a ele.
+
 > **Ajustes de 07/12/2026, 14h40 (revisão do operador):** redação de correlação e opt-out precisada; organização do Bloco 2, critérios transversais, marcos de naturalidade e gates do Bloco 3 detalhados em `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §8–§11; procedimento seguro de fixtures em `experiments/e2v2-telephony/FIXTURES.md`. A avaliação técnica do operador é favorável à continuidade da arquitetura direta.
 
 Classificação usada: **REAL** = observado nas ligações deste bloco · **DOC** = só documentação do fornecedor · **HIPÓTESE** = inferência ainda não comprovada · **LACUNA** = não observado ou inconclusivo.

@@ -3,12 +3,12 @@
 <!--
 AI_CONTEXT_HEADER_START
 CONTEXT_SCHEMA_VERSION: 1.1.0
-LAST_REFRESHED_AT: 2026-12-07T13:44-03:00
+LAST_REFRESHED_AT: 2026-12-07T16:39-03:00
 CONTEXT_BASE_MAIN_SHA: 59c0194235e3987e86db81cc55e6f32582b7b7d3
-CURRENT_PHASE: Phase 8 — Bloco 1 (E2-V2) executado e consolidado (DEC-079); Bloco 2 não autorizado
-CURRENT_SLICE: Consolidação do Bloco 1 na branch exp/e2v2-telephony (não integrada); decisões de entrada do Bloco 2 pendentes
+CURRENT_PHASE: Phase 8 — Bloco 1 (E2-V2) encerrado com ressalvas (DEC-079/DEC-080); Bloco 2 não autorizado
+CURRENT_SLICE: PR única de integração do Bloco 1 (exp/e2v2-telephony) aberta, sem merge; decisões de entrada do Bloco 2 aprovadas (DEC-080)
 CONTEXT_UPDATE_BRANCH: exp/e2v2-telephony
-CONTEXT_UPDATE_PR: PENDING
+CONTEXT_UPDATE_PR: PR de integração do Bloco 1 (aberta em 07/12/2026)
 LAST_MERGED_PR_AT_REFRESH: 186
 LAST_MERGE_SHA_AT_REFRESH: 59c0194235e3987e86db81cc55e6f32582b7b7d3
 LAST_TESTED_CODE_SHA: 1d05b0f2cdb5239ba8df31824f1dd2846b0af72d
@@ -55,7 +55,7 @@ AI_CONTEXT_HEADER_END
 
 | Bloco | Conteúdo |
 | :- | :- |
-| 1 — E2-V2 | **Executado em 07/12/2026** (DEC-079): relatório telefônico, agente temporário, ferramentas autenticadas e correlação comprovados; opt-out, aceite canônico ponta a ponta, reentrega do relatório, naturalidade e coleta completa inconclusivos — `docs/research/e2v2/E2V2_RESULTS.md` |
+| 1 — E2-V2 | **Encerrado com ressalvas em 07/12/2026** (DEC-079 execução; DEC-080 encerramento formal; não é aprovação comercial): relatório telefônico, agente temporário, ferramentas autenticadas e correlação comprovados; opt-out, aceite canônico ponta a ponta, reentrega do relatório, naturalidade e coleta completa inconclusivos — `docs/research/e2v2/E2V2_RESULTS.md` |
 | 2 — E3 + E4 + E5 | Telas e fila de revisão humana; adaptadores Twilio/Millis e vínculo de sessão; montagem fail-closed, gateway mínimo, worker/agendador, reserva financeira obrigatória |
 | 3 — E6 | Ligação real supervisionada iniciada pela VAP (Gate A) |
 
@@ -96,7 +96,8 @@ Detalhes: `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md`. PRs #150–#155 (era SI
 ## 9. Próximo passo permitido
 
 - Planejamento final do Bloco 2 (quatro marcos, critérios transversais) e do Bloco 3 (Gate A, validações complementares, Gate B): `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §8–§11. Anonimizador de fixtures: `experiments/e2v2-telephony/FIXTURES.md`.
-- `NEXT_ALLOWED_STEP = HUMAN_DECISION_REQUIRED`: encerramento formal do Bloco 1; decisões de entrada do Bloco 2 (correlação por agente exclusivo, confirmação de agenda conversacional, escopo da coleta de dados, fixtures); autorização do Bloco 2; NUM-0 antes do Bloco 3.
+- Decisões aprovadas (DEC-080): encerramento do Bloco 1; arquitetura direta mantida; sem Media Bridge agora; agente temporário exclusivo por tentativa; confirmação de agenda conversacional determinística; coleta configurável por agente; barreira universal (inclusive legado × legado); fixtures locais com revisão manual; PR única; quatro grupos do Bloco 2. Requisitos de voz e do LLM: `docs/plans/AGENT_CONVERSATIONAL_NATURALNESS_REQUIREMENT.md` §8.
+- `NEXT_ALLOWED_STEP = HUMAN_DECISION_REQUIRED`: gate Windows e autorização do merge da PR de integração; geração local das fixtures pelo operador; autorização do desenvolvimento funcional do Bloco 2; NUM-0 antes do Bloco 3.
 - Sem autorização: nenhum código, ligação, gasto, merge, migration em banco existente, endpoint público ou configuração de fornecedor.
 
 ## 10. Referências canônicas

@@ -541,8 +541,8 @@ Todas as funcionalidades e integrações avançadas permanecem integralmente pre
 | E0 | Primeira ligação real WSS (Twilio Media Streams → Millis), decisões e lacunas M1–M6 (DEC-073) | Integrada (PR #178, só documentação) |
 | E1 | Leads, agendas e reserva transacional de reuniões, offline (DEC-074) | Integrada e testada (PR #177) |
 | E2 | Ferramentas de agendamento, opt-out e resultado do lead com reconciliação pós-chamada, offline (DEC-075, DEC-076, DEC-077) | Concluída offline (PR #180 e PR #184) |
-| **Bloco 1 — E2-V2** | Validação telefônica dos contratos da conexão direta | **Executado em 07/12/2026** (DEC-079); critérios essenciais atendidos com ressalvas; encerramento formal pendente. *Antes: estrutura aprovada, execução não autorizada* |
-| **Bloco 2 — E3 + E4 + E5** | Telas e fila de revisão humana; adaptadores Twilio/Millis; montagem supervisionada e gateway mínimo | Estrutura aprovada (DEC-078); execução não autorizada |
+| **Bloco 1 — E2-V2** | Validação telefônica dos contratos da conexão direta | **Encerrado com ressalvas em 07/12/2026** (DEC-079 execução; DEC-080 encerramento formal); não é aprovação comercial nem validação completa da VAP; integração por PR única aberta, merge não autorizado. *Antes: executado, encerramento pendente* |
+| **Bloco 2 — E3 + E4 + E5** | Telas e fila de revisão humana; adaptadores Twilio/Millis; montagem supervisionada e gateway mínimo | Estrutura aprovada (DEC-078); decisões de entrada aprovadas e quatro grupos mantidos (DEC-080); execução não autorizada |
 | **Bloco 3 — E6** | Ligação real iniciada pela VAP (Gate A) | Estrutura aprovada (DEC-078); execução não autorizada |
 
 Detalhes e critérios: `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md`. Pilha SIP #150–#154 não integrada como está (DEC-073); destino das PRs #150–#155 pendente de decisão do operador. *(Atualização de 07/12/2026: as PRs #150–#155 foram **encerradas sem merge** como substituídas pela DEC-078, com branches, commits e históricos preservados; ver `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §6.)*

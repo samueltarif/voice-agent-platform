@@ -1,6 +1,6 @@
 # Requisito futuro — Naturalidade conversacional nas configurações do agente
 
-**Status:** REQUISITO APROVADO PELO OPERADOR (30/11/2026) — **NÃO IMPLEMENTADO, NÃO AUTORIZADO PARA IMPLEMENTAÇÃO.** Registrado durante a PR #184 (E2 simplificada, DEC-077) apenas como planejamento de produto; nenhuma tela, contrato, migration ou chamada à Millis foi alterada por este documento.
+**Status:** REQUISITO APROVADO PELO OPERADOR (30/11/2026; parâmetros de voz e do LLM acrescentados em 07/12/2026, DEC-080, §8) — **NÃO IMPLEMENTADO, NÃO AUTORIZADO PARA IMPLEMENTAÇÃO.** Registrado durante a PR #184 (E2 simplificada, DEC-077) apenas como planejamento de produto; nenhuma tela, contrato, migration ou chamada à Millis foi alterada por este documento.
 
 Relacionados: [`AGENT_STUDIO.md`](../AGENT_STUDIO.md) §2.2 e §2.8 · [`COST_MODEL.md`](../COST_MODEL.md) · [`architecture/E2V_RESEARCH_AND_VALIDATION.md`](../architecture/E2V_RESEARCH_AND_VALIDATION.md) · [pesquisas E2-V](../research/e2v/README.md) · DEC-076 (Millis conduz a conversa) · DEC-077.
 
@@ -108,3 +108,41 @@ Nenhum requisito fica sem marco, e nenhum parâmetro não comprovado é exposto 
 | **Antes do piloto comercial (Gate B)** | Perfis Calmo/Natural/Dinâmico definidos a partir das medições e expostos; voz padrão aprovada pelo operador; critério de aceitação da naturalidade; prévia de voz e custo por provedor exibidos antes do uso; somente parâmetros comprovados visíveis ao cliente |
 
 Referência cruzada: `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §8.6.
+
+## 8. Parâmetros de voz e do LLM no Agent Studio (DEC-080, 07/12/2026, 16h39)
+
+**Origem:** observação do operador no painel da Millis, que oferece configurações distintas de **Voice Model** e **Temperature**. **Continua não autorizado para implementação**; nenhum teste pago novo foi feito para esta seção.
+
+**Classificação da evidência:**
+- **Comprovado:** usado nas ligações reais da E2-V2 ou observado no relatório real.
+- **Documentado:** previsto na OpenAPI da Millis (`https://api-west.millis.ai/openapi.json`, consultada em 07/12/2026), sem efeito medido.
+- **Não validado:** sem documentação na Millis ou sem teste. Um parâmetro nativo da ElevenLabs **não** é presumido disponível pela API da Millis.
+
+| Parâmetro | Campo na Millis | Evidência | Observação |
+| :- | :- | :- | :- |
+| Provedor de voz | `voice.provider` (obrigatório) | **Comprovado** | Valores documentados: `elevenlabs`, `openai`, `cartesia`, `deepgram`, `rime`, `neets`, `openai_realtime`, `dubverse`, `orpheus`, `sesame`, `kokoro`, `sarvam`, `hume` |
+| Escolha da voz | `voice.voice_id` (obrigatório) | **Comprovado** (vozes "Ana" e "Diego") | Qualidade por voz **a avaliar** (§6) |
+| Modelo de síntese (Voice Model) | `voice.model` (texto, opcional) | **Documentado**; não enviado pelo harness (padrão da Millis nas ligações) | A descrição da OpenAPI cita para a ElevenLabs `eleven_turbo_v2_5`, `eleven_v3_conversational`, `eleven_v4` e `eleven_v4_turbo`. O operador escolheu `eleven_multilingual_v2` no painel **depois** dos experimentos; o efeito desse modelo **não foi medido**, e os problemas anteriores **não** lhe são atribuídos |
+| Estabilidade (Stability) | `voice.settings` (objeto livre) | **Documentado** só como exemplo ("ElevenLabs stability"), sem nome exato de campo nem faixa | **Não validado**: nome, faixa, aceitação e efeito |
+| Similaridade (Similarity) | — | **Não validado** (não citado pela Millis) | Existe na API nativa da ElevenLabs; não presumir que a Millis repasse |
+| Expressividade (Style Exaggeration) | — | **Não validado** (não citado pela Millis) | Idem |
+| Velocidade da fala (Speed) | `voice.settings` | **Documentado** só para Deepgram Aura-2 (0,7–1,5); **não validado** para ElevenLabs | Pode depender do modelo de síntese |
+| Temperatura do LLM | `llm.temperature` (número, padrão 0,0) | **Documentado**; observado no `agent_config` ecoado | Parâmetro **do LLM** (variação das respostas), tratado **separadamente** da síntese de voz; efeito na naturalidade **não medido** |
+| Controle de volume | — | **Não validado** (sem campo documentado) | Só se for suportado; relacionado às variações bruscas de volume relatadas |
+| Prévia de voz | — | **Não validado** (sem API de prévia na Millis) | Pode exigir síntese direta no provedor, com custo informado antes (§4) |
+| Compatibilidade, latência e custo por modelo e provedor | `cost_breakdown` no relatório | Custo por minuto **comprovado** só para as vozes testadas (§6) | Compatibilidade de cada parâmetro por modelo **não validada** |
+
+**Voz "Diego" (feedback do operador):**
+- boa naturalidade em alguns momentos;
+- variações bruscas de volume;
+- expressividade excessiva.
+
+A causa não foi isolada (§6). **Investigação futura:** verificar se a combinação de modelo de síntese, estabilidade e expressividade reduz essas oscilações sem perder naturalidade. A investigação só ocorre em rodada real autorizada e orçada. Até lá, nenhum desses parâmetros é exposto como funcionalidade garantida.
+
+**Marcos preservados (§7 e `DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §8.6):**
+
+| Marco | O que entra |
+| :- | :- |
+| Bloco 2 | Provedor e voz já comprovados; modelo de síntese, `voice.settings` e temperatura só como configuração **experimental oculta**, se entrarem |
+| Bloco 3 | Validação de aceitação e efeito de modelo, estabilidade, expressividade, velocidade e temperatura; avaliação comparativa de vozes |
+| Antes do piloto comercial (Gate B) | Expor ao cliente só o que for comprovado, com prévia e custo antes do uso |

@@ -1,5 +1,7 @@
 # E2-V2 — Bloco 1: validação telefônica (DEC-078)
 
+> **Encerramento formal (07/12/2026, 16h39 — DEC-080):** Bloco 1 **encerrado com as ressalvas e lacunas registradas** neste relatório. **Não** é aprovação comercial nem validação telefônica completa da VAP. Custo oficial: **US$ 1,34**. O modelo de voz `eleven_multilingual_v2` foi escolhido pelo operador no painel **depois** dos experimentos; nenhum achado deste relatório é atribuído a ele.
+
 > **Estado (07/12/2026, 13h44): Bloco 1 EXECUTADO e CONSOLIDADO** (DEC-079). Foram 5 ligações reais supervisionadas e 1 tentativa sem discagem, com US$ 1,34 registrados de US$ 5,00. Critérios de saída essenciais atendidos **com ressalvas**; o encerramento formal depende do operador. Resultado completo: [`E2V2_RESULTS.md`](E2V2_RESULTS.md). Evidência sanitizada: [`evidence/E2V2_EVIDENCE_SANITIZED.json`](evidence/E2V2_EVIDENCE_SANITIZED.json). Bloco 2 e Bloco 3 não autorizados. Knowledge v2 OFF; NUM-0 pendente; DEC-042 preservado.
 >
 > **Ajustes de 07/12/2026, 14h40:** planejamento final do Bloco 2 e do Bloco 3 em `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §8–§11. Procedimento seguro de fixtures em [`experiments/e2v2-telephony/FIXTURES.md`](../../../experiments/e2v2-telephony/FIXTURES.md), validado só com dados sintéticos e **ainda não executado** sobre os relatórios reais.
