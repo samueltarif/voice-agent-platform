@@ -3,6 +3,8 @@
 Este documento estabelece as fases sequenciais de implementação da plataforma. Esta ordem é a referência atual e pode conter subtarefas paralelas futuramente.
 
 > **Revisado em**: 21 de Setembro de 2026 (PROMPT-001B)
+>
+> **Nota de vigência (07/12/2026, DEC-078):** este documento preserva as fases históricas e as trilhas 008-OF/008-MVP. O estado atual está em `docs/PROJECT_STATUS.md`; a continuação da Fase 8 após a E2 (blocos E2-V2, E3+E4+E5 e E6) está na seção "Fase 8 — continuação" abaixo e em `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md`. A conversa é conduzida pela Millis (DEC-076); referências a OpenAI como provedor de conversa e ao ConversationRelay são históricas.
 
 ---
 
@@ -297,7 +299,7 @@ A ordem histórica 008A–008G postergava o dialer outbound para o Slice 008E, c
   - **Riscos Mitigados**: Concorrência de saldo prevenida por transações `SELECT ... FOR UPDATE` curtas, ordenação e idempotência atômica por tentativa/chave.
 
 - [x] **Slice 008-OF4 — Webhooks e Integração de Ferramentas Offline**:
-  - **Status Real**: Implementada offline na branch `feat/phase8-008-of4-secure-webhooks` (PR pendente de merge). Contratos provider-neutral em `packages/contracts/src/telephony/provider-webhook-contracts.ts` (autenticador fail-closed por padrão, normalizador por provedor, schema estrito sem campos de tenant); ingress em `apps/api/src/webhooks/` **não montado** em `createApp` (webhooks públicos = 0); resolução server-side do tenant por `call_attempts.provider_reference` (migration aditiva `0009_provider_reference_lookup`, apenas índice); deduplicação por `event_id` determinístico (id oficial ou chave composta), trilha `source = PROVIDER` com hash do corpo; nenhum efeito financeiro a partir de webhooks (semântica de custo de rejeições `PROVIDER-UNVERIFIED`; liquidação/reconciliação em 008-OF5/008-MVP4); despacho de ferramentas via `ToolPort` com timeout interno fail-closed. Contratos reais Twilio/Millis: `PROVIDER-UNVERIFIED` (008-OF5).
+  - **Status Real**: Implementada offline na branch `feat/phase8-008-of4-secure-webhooks`; **mesclada na `main` via PR #125 (`eee88fd`, 28/10/2026)** — *correção de 07/12/2026: o texto anterior dizia "PR pendente de merge"*. Contratos provider-neutral em `packages/contracts/src/telephony/provider-webhook-contracts.ts` (autenticador fail-closed por padrão, normalizador por provedor, schema estrito sem campos de tenant); ingress em `apps/api/src/webhooks/` **não montado** em `createApp` (webhooks públicos = 0); resolução server-side do tenant por `call_attempts.provider_reference` (migration aditiva `0009_provider_reference_lookup`, apenas índice); deduplicação por `event_id` determinístico (id oficial ou chave composta), trilha `source = PROVIDER` com hash do corpo; nenhum efeito financeiro a partir de webhooks (semântica de custo de rejeições `PROVIDER-UNVERIFIED`; liquidação/reconciliação em 008-OF5/008-MVP4); despacho de ferramentas via `ToolPort` com timeout interno fail-closed. Contratos reais Twilio/Millis: `PROVIDER-UNVERIFIED` (008-OF5).
   - **Objetivo**: Construir a recepção segura de eventos e despacho de ferramentas determinísticas para a plataforma conversacional, consumindo as tabelas de sessão e eventos da Slice 008-OF2.
   - **Escopo**:
     - Endpoints de webhook em `apps/api` para status de chamada e acionamento de ferramentas.
@@ -523,14 +525,27 @@ Todas as funcionalidades e integrações avançadas permanecem integralmente pre
 
 #### 4. Decisões Humanas Pendentes da Fase 8 (Status de Deliberação Atualizado):
 1. **Fatiamento e Sequenciamento Outbound-First**: **APROVADO (DEC-043)** — Formalizada a estrutura em duas trilhas e a segregação de gates.
-2. **Seleção da Autoridade de Discagem (Opção A vs Opção B)**: **PENDENTE** — Escolha entre Millis-Led ou Twilio-Led para guiar o adaptador da Slice 008-OF5. Pacote de decisão preparado em [PHASE_8_TELEPHONY_AUTHORITY_AND_CONTACT_POLICY_DECISION_PACKAGE.md](research/PHASE_8_TELEPHONY_AUTHORITY_AND_CONTACT_POLICY_DECISION_PACKAGE.md) (H1), junto com as políticas de remoção de supressões (H2), evidência de consentimento (H3) e revisão jurídica (H4) — `AWAITING_HUMAN_DECISION`, nenhuma opção selecionada. Em 2026-11-03: evidências dos fornecedores classificadas (seção 8 do pacote) e desenhos offline de SIP Twilio→Millis e de gravação + transcrição preparados ([arquitetura](research/PHASE_8_TWILIO_SIP_MILLIS_ARCHITECTURE_DESIGN.md), [gravação e transcrição](research/PHASE_8_CALL_RECORDING_TRANSCRIPTION_DESIGN.md)); preferências de produto registradas sem aprovação de arquitetura.
+2. **Seleção da Autoridade de Discagem (Opção A vs Opção B)**: *(nota de 07/12/2026: direção Twilio-led adotada para o desenho offline na DEC-045 e piloto por Twilio `<Connect><Stream>` direto para a Millis na DEC-073/076/077; a validação real fica nos Blocos 1 e 3 da DEC-078)* **PENDENTE** — Escolha entre Millis-Led ou Twilio-Led para guiar o adaptador da Slice 008-OF5. Pacote de decisão preparado em [PHASE_8_TELEPHONY_AUTHORITY_AND_CONTACT_POLICY_DECISION_PACKAGE.md](research/PHASE_8_TELEPHONY_AUTHORITY_AND_CONTACT_POLICY_DECISION_PACKAGE.md) (H1), junto com as políticas de remoção de supressões (H2), evidência de consentimento (H3) e revisão jurídica (H4) — `AWAITING_HUMAN_DECISION`, nenhuma opção selecionada. Em 2026-11-03: evidências dos fornecedores classificadas (seção 8 do pacote) e desenhos offline de SIP Twilio→Millis e de gravação + transcrição preparados ([arquitetura](research/PHASE_8_TWILIO_SIP_MILLIS_ARCHITECTURE_DESIGN.md), [gravação e transcrição](research/PHASE_8_CALL_RECORDING_TRANSCRIPTION_DESIGN.md)); preferências de produto registradas sem aprovação de arquitetura.
 3. **Tetos Orçamentários e Limites Financeiros**: **PENDENTE** — Fixação formal de limites rígidos em USD antes de qualquer discagem externa em staging.
 4. **Verificação de Números BR (+55) na Twilio**: **PENDENTE** — Confirmação de disponibilidade e exigências regulatórias no console Twilio.
-5. **Homologação dos Contratos da Millis AI**: **PENDENTE** — Validação oficial dos modelos de webhook e autenticação fornecidos pela Millis AI.
+5. **Homologação dos Contratos da Millis AI**: *(nota de 07/12/2026: parcialmente observados na E2-V em sessões WebSocket de navegador — `E2V_RESEARCH_AND_VALIDATION.md`; pelo canal telefônico, Bloco 1 da DEC-078)* **PENDENTE** — Validação oficial dos modelos de webhook e autenticação fornecidos pela Millis AI.
 6. **Diretrizes Regulatórias (Anatel / 0303 / Horários)**: **PENDENTE** — Definição da política de discagem, horários permitidos e conformidade regulatória brasileira.
 7. **Política Jurídica de Gravações**: **PENDENTE** — Definição das políticas de aviso de gravação e retenção para o Slice 008-POST2.
 8. **Topologia de Transbordo Humano**: **PENDENTE** — Definição da arquitetura de conexão humana para o Slice 008-POST3.
 9. **Infraestrutura de Ingress para Staging**: **PENDENTE** — FQDN e TLS para recepção de webhooks no servidor de staging.
+
+#### 5. Fase 8 — continuação: piloto com agendamento (E0–E6) e organização em blocos
+
+| Etapa | Escopo | Status (07/12/2026) |
+| :- | :- | :- |
+| E0 | Primeira ligação real WSS (Twilio Media Streams → Millis), decisões e lacunas M1–M6 (DEC-073) | Integrada (PR #178, só documentação) |
+| E1 | Leads, agendas e reserva transacional de reuniões, offline (DEC-074) | Integrada e testada (PR #177) |
+| E2 | Ferramentas de agendamento, opt-out e resultado do lead com reconciliação pós-chamada, offline (DEC-075, DEC-076, DEC-077) | Concluída offline (PR #180 e PR #184) |
+| **Bloco 1 — E2-V2** | Validação telefônica dos contratos da conexão direta | Estrutura aprovada (DEC-078); execução não autorizada |
+| **Bloco 2 — E3 + E4 + E5** | Telas e fila de revisão humana; adaptadores Twilio/Millis; montagem supervisionada e gateway mínimo | Estrutura aprovada (DEC-078); execução não autorizada |
+| **Bloco 3 — E6** | Ligação real iniciada pela VAP (Gate A) | Estrutura aprovada (DEC-078); execução não autorizada |
+
+Detalhes e critérios: `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md`. Pilha SIP #150–#154 não integrada como está (DEC-073); destino das PRs #150–#155 pendente de decisão do operador.
 
 ---
 

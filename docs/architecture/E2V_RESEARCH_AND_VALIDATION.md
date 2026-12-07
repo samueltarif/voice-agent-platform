@@ -173,7 +173,7 @@ A VAP mantém a forma **normalizada e neutra** (`packages/contracts/src/scheduli
 | Duração e momento | `duration` em [0, 86400] senão nulo; `call_metrics/call_end_ts` (ou `ts`) plausível, senão o instante de recebimento |
 | Consentimento | o adaptador não cria evidência: frase do modelo (`leadConfirmation`) fica só nos argumentos; resultado da ferramenta não é fala; aceite só existe se a fala do lead estiver no `chat` |
 
-O adaptador e o autenticador **não estão compostos** em produção: a fiação do provedor (inclusive a convivência com o canal de ferramentas, autenticado por cabeçalho) e o vínculo `session_id` do provedor ↔ `call_attempts.provider_reference` são da E3. Até lá um relatório real não resolve tentativa e é ignorado sem efeito (fail-closed). Testes: `millis-session-report-adapter.test.ts` (amostra real + adversariais) e `millis-report-query-token-authenticator.test.ts`.
+O adaptador e o autenticador **não estão compostos** em produção: a fiação do provedor (inclusive a convivência com o canal de ferramentas, autenticado por cabeçalho) e o vínculo `session_id` do provedor ↔ `call_attempts.provider_reference` são da E3. Até lá um relatório real não resolve tentativa e é ignorado sem efeito (fail-closed). *Nota de 07/12/2026 (DEC-078): essa fiação e esse vínculo pertencem ao Bloco 2 (E4/E5), depois da validação telefônica do Bloco 1 (E2-V2); a E3 ficou restrita a telas e operação humana. Ver `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md`.* Testes: `millis-session-report-adapter.test.ts` (amostra real + adversariais) e `millis-report-query-token-authenticator.test.ts`.
 
 ---
 

@@ -6,6 +6,8 @@
 
 Este documento especifica os requisitos arquiteturais para acompanhamento de chamadas em tempo real, armazenamento e governança de gravações, e o protocolo determinístico de transbordo para operadores humanos (*Human Handoff*).
 
+> **Nota de vigência (07/12/2026, DEC-078):** este documento é anterior às decisões de telefonia e conversa em vigor. Na arquitetura atual, a **Millis** conduz a conversa (STT, LLM, TTS, interrupções), a **Twilio** é a telefonia (conexão direta `<Connect><Stream>`) e a **VAP** cuida de dados, ferramentas, agenda, supressão, financeiro e isolamento (DEC-042, DEC-073, DEC-076, DEC-077). Onde houver divergência, prevalecem `docs/DECISIONS_LOG.md`, `docs/PROJECT_STATUS.md` e `docs/architecture/E2V_RESEARCH_AND_VALIDATION.md`. O conteúdo abaixo é mantido como referência conceitual. Na conexão direta a VAP não recebe transcrição nem eventos de fala em tempo real (DEC-077); o monitoramento ao vivo descrito aqui depende de decisão futura (Media Bridge ou recurso do fornecedor).
+
 ---
 
 ## 1. Monitoramento de Chamadas em Tempo Real (Live Call Monitoring)

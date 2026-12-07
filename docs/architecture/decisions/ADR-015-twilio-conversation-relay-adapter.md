@@ -1,6 +1,7 @@
 # ADR-015: Twilio ConversationRelay Adapter Boundary e Protocolo de Transporte
 
-- **Status**: Proposed
+- **Status**: Superseded para o piloto (07/12/2026; antes: Proposed neste arquivo e Accepted no índice `README.md`)
+- **Nota de vigência (07/12/2026, DEC-078)**: o ConversationRelay não é o caminho do piloto. DEC-042 preservou o código inativo em `packages/integrations/src/twilio/`; DEC-073, DEC-076 e DEC-077 adotaram Twilio `<Connect><Stream>` (WSS) direto para a Millis, que conduz a conversa. O conteúdo abaixo é mantido como registro histórico.
 - **Data**: 2026-09-28
 
 ---
