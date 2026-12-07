@@ -1,0 +1,20 @@
+{
+  "name": "e2v2-telephony-harness",
+  "version": "0.0.0",
+  "private": true,
+  "description": "E2-V2 (Bloco 1, DEC-078) — harness isolado de validação telefônica Twilio <Connect><Stream> → Millis. Fora do workspace pnpm; sem dependências.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.7"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "test:vap": "cd ../.. && node --experimental-transform-types --no-warnings --import ./packages/database/src/test-support/typescript-source-loader.mjs --test experiments/e2v2-telephony/test-vap/vap-parity.test.mjs",
+    "rehearse": "node tools/rehearse.mjs",
+    "lab": "node webhook/main.mjs",
+    "plan": "node tools/plan.mjs",
+    "call": "node tools/run.mjs",
+    "budget": "node tools/budget.mjs",
+    "results": "node tools/results.mjs"
+  }
+}

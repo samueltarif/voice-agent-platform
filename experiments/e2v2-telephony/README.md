@@ -1,0 +1,45 @@
+# E2-V2 — harness de validação telefônica (Bloco 1, DEC-078)
+
+Harness **isolado** (fora do workspace pnpm, sem dependências) para comprovar, com o mínimo de ligações supervisionadas, os contratos da conexão direta **Twilio `<Connect><Stream>` → Millis `twilio_inbound`** de que o Bloco 2 depende. Reaproveita o protótipo da E2-V (`exp/e2v-millis-native`: redação, registro de requisições, desenho do webhook) e não importa nada da VAP em tempo de execução (a VAP só é usada na **análise offline**).
+
+> **Estado:** preparação offline autorizada em 07/12/2026. **Nenhuma ligação, crédito ou recurso de fornecedor foi usado.** Executar ligações exige autorização expressa (roteiro em [`RUNBOOK.md`](RUNBOOK.md)).
+
+## Capacidades (proposta do Bloco 1)
+
+| # | Capacidade | Onde é observada |
+| :-: | :- | :- |
+| C1 | Relatório pós-chamada pela telefonia | `/session/report`; reserva `GET /call-logs` |
+| C2 | Entrega: atraso, reentrega após 500/lentidão, duplicidade | L2 (`FAIL_500`), L3 (`SLOW`); digest |
+| C3 | Valores reais de `call_status` | L1 `user-ended`, L2 `agent-ended`, L3 `timeout`, L4 não atendida |
+| C4 | Correlação tentativa ↔ sessão | `session_id`, `agent_id` temporário, `<Parameter>` → `metadata`, CallSid em `carrier_call_log`, `extra_prompt_webhook` |
+| C5 | Agente temporário (criar/usar/excluir) | `POST /agents`, `DELETE /agents/{id}` |
+| C6 | Credencial por tentativa no cabeçalho das ferramentas | `x-vap-attempt-credential` |
+| C7 | Autenticação do relatório além do token na URL | L1: `session_data_webhook` objeto com cabeçalho |
+| C8 | Estrutura e profundidade reais do relatório | `report-inspect.mjs` |
+| C9 | Ligação não atendida: cobrança e relatório | L4 |
+| C10 | Naturalidade (exploratória) | L2 perfil A, L3 perfil B |
+
+## Segurança
+
+- **Portão de armamento** (`src/guard.mjs`): `E2V2_ARMED=SIM` + frase digitada + destino único autorizado + orçamento `ALLOWED`. Sem ele, os clientes da Twilio e da Millis recusam criar ou discar.
+- **Orçamento** (`src/budget.mjs`): US$ 5 / parada em US$ 4 / US$ 1,50 por ligação; custo da ligação anterior precisa estar registrado; L5 exige justificativa.
+- **Credenciais por tentativa** (`src/credentials.mjs`): ferramentas, relatório e status da Twilio com segredos distintos; laboratório guarda hash; expiram e são revogadas ao fim.
+- **Correlação só no servidor** (`src/correlation.mjs`): credencial inválida, cruzamento entre sessões e sessão ambígua são recusados (quarentena).
+- **Status da Twilio** com token por tentativa **e** `X-Twilio-Signature`.
+- **Sem segredos em evidência**: redação por nome e por valor; corpos brutos só em `runs/*/raw/` (ignorados pelo Git).
+- **Duração limitada**: `TimeLimit` da Twilio = `max_duration` da Millis.
+
+## Comandos (sem custo)
+
+```bash
+npm test            # 38 testes do harness (sem rede)
+npm run test:vap    # 6 testes de paridade com o código da VAP (requer pnpm install na raiz)
+npm run rehearse    # ensaio a seco de ponta a ponta em portas locais
+node tools/plan.mjs L1
+```
+
+## Invariantes verificados contra a VAP (offline)
+
+- Falas e pergunta canônica idênticas às de `scheduling-speech.ts`.
+- **Opt-out explícito comprovado é preservado mesmo com histórico incompleto** (comportamento atual de `post-call-evaluation.ts`, confirmado por teste).
+- **Requisito da E4:** estrutura não inspecionada por limite de profundidade deve tornar o histórico INCOMPLETO. Hoje a VAP **não** aplica (teste documenta a lacuna); `analyze-with-vap` mostra a divergência em cada relatório real.
