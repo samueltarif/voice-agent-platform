@@ -10,14 +10,16 @@ Para testes **semânticos** de agendamento e opt-out, que dependem do texto das 
 
 ## 2. Regras do anonimizador (`src/anonymizer.mjs`)
 
+**Contexto sensível prevalece (revisão 3).** Um valor que aparece em contexto sensível (credencial, cabeçalho, senha, token, gravação, voip, contato…) em qualquer ponto é substituído **em todo o arquivo**. Isso vale mesmo que, fora desse contexto, ele fosse mantido: valor estrutural, símbolo, código curto ou inteiro pequeno. Só a string vazia é mantida. As chaves estruturais conhecidas continuam mantidas, porque têm espaço próprio.
+
 **Tratamento global por valor.** Uma pré-passagem olha todas as ocorrências de cada valor e decide **uma única vez** se ele é mantido, deslocado ou substituído; a decisão vale em qualquer contexto (chave ou valor, sensível ou não). Um único mapa por arquivo, com verificação explícita de injetividade: duas origens nunca produzem a mesma saída, e nenhum substituto coincide com valor mantido nem com qualquer valor do bruto. Se isso falhar, **nada é gerado**.
 
 | Elemento | Mantido | Substituído |
 | :- | :- | :- |
 | **Chaves** | Só as da lista fechada `KNOWN_KEYS` (formato observado da Millis, adaptador da VAP, argumentos das ferramentas). As 19 chaves de nível superior dos relatórios do Bloco 1 estão nela. | Qualquer outra chave, **inclusive dentro de cabeçalhos, credenciais, gravação, voip, `carrier_call_log` e metadados** → `chave-N`/`redigido-N`, na mesma ordem. Criadas com `defineProperty` (`__proto__` não altera o protótipo). |
-| **Strings** | Valor estrutural (`role`, `type: function`, `call_status`), nome de ferramenta conhecido, nome de chave conhecido, texto sem letra/dígito (silêncio), até 3 dígitos. | Todo o resto → `txt-N`, `id-N` (identificadores), `num-N` (só dígitos) ou `redigido-N` (contexto ou padrão sensível: URL, e-mail, 8+ dígitos, CallSid, UUID, token). Acima de 4.000 caracteres, o substituto mantém o tamanho. |
+| **Strings** | Fora de contexto sensível: valor estrutural (`role`, `type: function`, `call_status`), nome de ferramenta conhecido, nome de chave conhecido, texto sem letra/dígito (silêncio), até 3 dígitos. | Todo o resto → `txt-N`, `id-N` (identificadores), `num-N` (só dígitos) ou `redigido-N` (contexto ou padrão sensível: URL, e-mail, 8+ dígitos, CallSid, UUID, token). Acima de 4.000 caracteres, o substituto mantém o tamanho. |
 | **JSON em string** | Anonimizado por dentro, pelas mesmas regras, e reserializado. Mesmo conteúdo com formatação diferente gera saídas distintas e equivalentes. | Se aparecer em contexto sensível, é substituído inteiro. |
-| **Números** | Inteiros com \|n\| < 1000; números sob chave numérica **exata** (`NUMERIC_KEYS`: `duration`, `credit`, `listRevision`, `option`…) com \|n\| < 10⁷; datas-hora sob chave de época exata (`ts`, `call_metrics/call_end_ts`, `started_at`) **deslocadas** por um mesmo valor (ordem e diferenças mantidas). | Qualquer ocorrência em contexto sensível ⇒ substituído em todo o arquivo; demais ⇒ sintéticos do mesmo tipo (inteiro ou fracionário), sem colidir com nenhum número do bruto. `cost_center`, `max_cost_ref` e similares **não** preservam números. |
+| **Números** | Fora de contexto sensível: inteiros com \|n\| < 1000; números sob chave numérica **exata** (`NUMERIC_KEYS`: `duration`, `credit`, `listRevision`, `option`…) com \|n\| < 10⁷; datas-hora sob chave de época exata (`ts`, `call_metrics/call_end_ts`, `started_at`) **deslocadas** por um mesmo valor (ordem e diferenças mantidas). | Qualquer ocorrência em contexto sensível ⇒ substituído em todo o arquivo; demais ⇒ sintéticos do mesmo tipo (inteiro ou fracionário), sem colidir com nenhum número do bruto. `cost_center`, `max_cost_ref` e similares **não** preservam números. |
 | **Profundidade** | Até 64 níveis. | Acima disso, ou tipo não suportado ⇒ erro; nada é gerado. |
 
 ## 3. Verificação automática (`tools/fixture-check.mjs`)
@@ -25,7 +27,7 @@ Para testes **semânticos** de agendamento e opt-out, que dependem do texto das 
 A fixture só é **APROVADA** se, ao mesmo tempo:
 1. **Estrutura IGUAL:** a assinatura da análise da VAP é idêntica no bruto e na fixture. Chave desconhecida no nível superior altera essa assinatura ⇒ **reprovada** (estrutura que não se pode garantir).
 2. **Argumentos IGUAIS:** a assinatura por posição de `chat.tool_calls` × `function_calls` é idêntica: chaves conhecidas pelo nome, desconhecidas pela posição; lado (com `hasOwn`), tipos, igualdade e nome.
-3. **Zero vazamentos:** nenhuma **chave** ou **texto** do bruto com 4+ caracteres (fora do vocabulário fixo) e nenhum número longo reaparece em chaves ou valores da fixture, inclusive dentro de JSON serializado.
+3. **Zero vazamentos:** nenhum valor que o bruto tenha em **contexto sensível** reaparece idêntico na fixture, por menor que seja (inteiro, símbolo, código curto, valor estrutural, JSON inteiro). Também nenhuma **chave** ou **texto** do bruto com 4+ caracteres (fora do vocabulário fixo) e nenhum número longo reaparece em chaves ou valores da fixture, inclusive dentro de JSON serializado.
 4. **Zero padrões sensíveis** em chaves e valores da fixture, inclusive dentro de JSON serializado.
 5. **Lista permitida (falha fechada):** toda chave é conhecida ou substituto; toda string é valor mantido ou substituto; todo número é inteiro pequeno, número sob chave numérica conhecida, época deslocada ou substituto sintético. Qualquer outra coisa reprova.
 
@@ -45,6 +47,7 @@ Validado com dados sintéticos adversariais (`test/anonymizer-adversarial.test.m
 - substitutos literais e números de substituto já presentes no bruto;
 - `__proto__` e `constructor` como chaves;
 - profundidade excessiva e bruto inválido;
+- valores curtos em cabeçalho sensível (`"123"`, `417`, `"!?$%&*!"`, `"assistant"`), substituídos e detectados se permanecerem;
 - número e chave desconhecidos numa fixture adulterada;
 - chave desconhecida no nível superior;
 - promoção, reprovação, exceção, pré-condições e sobras da quarentena;

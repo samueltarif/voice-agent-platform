@@ -134,3 +134,58 @@ test('ponta a ponta: quarentena → verificação pela VAP → promoção só se
   assert.equal(readdirSync(join(dir, 'fixtures', 'reprovadas')).length, 1);
   assert.equal(`${bad.stdout}${bad.stderr}`.includes('Roberto'), false, 'veredito sem valores');
 });
+
+test('revisão 3: CLI sem --promover lê os dois argumentos e não move nada', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'e2v2-cli-'));
+  const raw = join(dir, 'bruto.json');
+  writeFileSync(raw, JSON.stringify(syntheticReport({ withMismatch: true })));
+  const fixture = join(dir, 'fixture.json');
+  writeFileSync(fixture, fixtureOf(JSON.parse(readFileSync(raw, 'utf8'))));
+  const loader = ['--experimental-transform-types', '--no-warnings', '--import', LOADER];
+  const run = spawnSync(
+    process.execPath,
+    [...loader, `${HARNESS}/tools/fixture-check.mjs`, raw, fixture],
+    { encoding: 'utf8', cwd: ROOT },
+  );
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.equal(JSON.parse(run.stdout).status, 'APROVADA');
+  assert.equal(existsSync(fixture), true);
+  const missing = spawnSync(
+    process.execPath,
+    [...loader, `${HARNESS}/tools/fixture-check.mjs`, raw],
+    {
+      encoding: 'utf8',
+      cwd: ROOT,
+    },
+  );
+  assert.equal(missing.status, 2, 'sem a fixture ⇒ uso');
+});
+
+test('revisão 3: caso reproduzido — fixture antiga (valores sensíveis mantidos) é REPROVADA', () => {
+  const raw = {
+    agent_config: {
+      headers: { authorization: '123', password: 417, secret: '!?$%&*!', token: 'assistant' },
+    },
+    chat: [],
+  };
+  const fixture = createAnonymizer().anonymize(raw);
+  const deps2 = { ...deps };
+  const ok = checkFixture({
+    rawText: JSON.stringify(raw),
+    fixtureText: JSON.stringify(fixture),
+    ...deps2,
+  });
+  assert.equal(ok.status, 'APROVADA', JSON.stringify(ok));
+  const headerKey = Object.keys(fixture.agent_config)[0];
+  const old = structuredClone(fixture);
+  Object.keys(old.agent_config[headerKey]).forEach((k, i) => {
+    old.agent_config[headerKey][k] = ['123', 417, '!?$%&*!', 'assistant'][i];
+  });
+  const verdict = checkFixture({
+    rawText: JSON.stringify(raw),
+    fixtureText: JSON.stringify(old),
+    ...deps2,
+  });
+  assert.equal(verdict.status, 'REPROVADA');
+  assert.equal(verdict.vazamentos.quantidade, 4);
+});

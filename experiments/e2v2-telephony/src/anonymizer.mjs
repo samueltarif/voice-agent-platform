@@ -16,11 +16,16 @@
  *   inclusive dentro de subárvores sensíveis e mapas dinâmicos — vira
  *   `chave-N` (ordem preservada). Propriedades criadas com `defineProperty`
  *   (uma chave `__proto__` não altera o protótipo);
- * - STRINGS mantidas só se: valor estrutural conhecido, nome de ferramenta
- *   conhecido, nome de chave conhecido, sem letra/dígito, ou até 3 dígitos;
+ * - CONTEXTO SENSÍVEL PREVALECE (revisão 3): um valor que aparece em contexto
+ *   sensível em qualquer ponto é substituído em TODO o arquivo, mesmo que fosse
+ *   valor estrutural, símbolo, código curto ou inteiro pequeno (só a string
+ *   vazia é mantida); chaves estruturais conhecidas continuam mantidas;
+ * - STRINGS mantidas (fora de contexto sensível) só se: valor estrutural
+ *   conhecido, nome de ferramenta ou de chave conhecido, sem letra/dígito, ou
+ *   até 3 dígitos;
  *   JSON serializado (objeto/lista) é anonimizado por dentro e reserializado,
  *   salvo se aparecer em contexto sensível (aí é substituído inteiro);
- * - NÚMEROS: inteiros |n| < 1000 mantidos; datas-hora (época) sob chave de
+ * - NÚMEROS (fora de contexto sensível): inteiros |n| < 1000 mantidos; datas-hora (época) sob chave de
  *   época conhecida DESLOCADAS por um mesmo valor; números sob chave numérica
  *   conhecida (correspondência EXATA, `NUMERIC_KEYS`) mantidos se |n| < 10^7;
  *   qualquer ocorrência em contexto sensível ⇒ substituído em todo o arquivo;
@@ -78,7 +83,7 @@ export const PRESERVED_STRINGS = new Set([...STRUCTURAL_VALUES, ...KNOWN_TOOLS, 
 /** Compatibilidade: valores mantidos (para as verificações). */
 export const ALLOWED_STRINGS = PRESERVED_STRINGS;
 
-const SENSITIVE_KEY =
+export const SENSITIVE_KEY =
   /token|secret|passw|authori|auth|cookie|credential|signature|api.?key|private|bearer|header|phone|telefone|email|e-mail|cpf|cnpj|address|endereco|recording|voip|url|uri|webhook|link|^ip$|carrier/i;
 const ID_KEY = /(^|_)(id|sid)$/i;
 const SENSITIVE_VALUE = [
@@ -137,6 +142,8 @@ export function createAnonymizer() {
     const numbers = new Map(); // `${tipo}:${n}` → { value, sensitive, epoch, numeric }
     const rawStrings = new Set();
     const rawNumbers = new Set();
+    // `sensitive` só vem de ocorrências como VALOR em contexto sensível; chaves têm
+    // espaço próprio (conhecidas mantidas, demais substituídas) e só influem no tipo do substituto.
     const noteString = (text, kind, sensitive) => {
       rawStrings.add(text);
       const prev = strings.get(text) ?? { kind: 'chave', sensitive: false };
@@ -151,7 +158,7 @@ export function createAnonymizer() {
       } else if (isObject(value)) {
         for (const [k, v] of Object.entries(value)) {
           const inner = sensitive || SENSITIVE_KEY.test(k);
-          noteString(k, inner ? 'redigido' : 'chave', inner);
+          noteString(k, inner ? 'redigido' : 'chave', false);
           visit(v, k, inner, depth + 1);
         }
       } else if (typeof value === 'string') {
@@ -221,9 +228,10 @@ export function createAnonymizer() {
       };
       // Ordem determinística: primeiro os mantidos/deslocados, depois os substituídos.
       const entries = [...numbers.entries()];
+      // Contexto sensível PREVALECE sobre toda exceção de preservação (inclusive inteiros pequenos).
       const decide = (n) => {
-        if (Number.isInteger(n.value) && Math.abs(n.value) < 1000) return 'keep';
         if (n.sensitive) return 'alias';
+        if (Number.isInteger(n.value) && Math.abs(n.value) < 1000) return 'keep';
         if (n.epoch) return 'shift';
         if (n.numeric && Math.abs(n.value) < MAX_PRESERVED_NUMBER) return 'keep';
         return 'alias';
@@ -242,26 +250,33 @@ export function createAnonymizer() {
         numberOut.set(id, claim(freshNumber(integer, Math.sign(n.value) || 1), `n:${id}`));
       }
 
+      // Valores mantidos: só fora de contexto sensível (em todo o arquivo). A única exceção é a
+      // string vazia, que não carrega informação. Contexto sensível prevalece sobre valores
+      // estruturais, símbolos e códigos curtos.
       const stringOut = new Map();
-      for (const text of strings.keys())
-        if (isPreservedString(text)) stringOut.set(text, claim(text, `s:${text}`));
+      for (const [text, info] of strings)
+        if (text === '' || (!info.sensitive && isPreservedString(text)))
+          stringOut.set(text, claim(text, `s:${text}`));
+      const aliasMap = new Map();
       const aliasOf = (text) => {
-        if (stringOut.has(text)) return stringOut.get(text);
+        if (aliasMap.has(text)) return aliasMap.get(text);
         const { kind } = strings.get(text);
         let alias;
         do {
           alias = `${kind}-${next(kind)}`;
           if (text.length > 4000) alias = alias.padEnd(text.length, 'x');
         } while (rawStrings.has(alias) || owner.has(`string:${alias}`));
-        stringOut.set(text, claim(alias, `s:${text}`));
+        aliasMap.set(text, claim(alias, `s:${text}`));
         return alias;
       };
+      /** Chaves: estruturais conhecidas mantidas; qualquer outra substituída. */
+      const keyOf = (k) => (KNOWN_KEYS.has(k) ? claim(k, `s:${k}`) : aliasOf(k));
 
       const walk = (value, key) => {
         if (Array.isArray(value)) return value.map((item) => walk(item, key));
         if (isObject(value)) {
           const out = {};
-          for (const [k, v] of Object.entries(value)) setOwn(out, aliasOf(k), walk(v, k));
+          for (const [k, v] of Object.entries(value)) setOwn(out, keyOf(k), walk(v, k));
           return out;
         }
         if (typeof value === 'string') return string(value, key);

@@ -19855,3 +19855,12 @@ Todas as afirmações sobre o provedor TypeSafe foram auditadas individualmente 
 - **ACHADOS ADICIONAIS** corrigidos: caminhos do veredito podiam imprimir chaves reais do bruto (agora `<?>`); mensagens de erro do `JSON.parse` trazem trechos do conteúdo (agora só o tipo do erro é impresso).
 - **VALIDAÇÃO**: harness 71/0 (11 novos adversariais), paridade com a VAP 15/0 (2 novos: chave desconhecida no nível superior reprovada; ponta a ponta quarentena → verificação → promoção/reprovação), amostra da E2-V aprovada; PowerShell indisponível aqui (o `.ps1` não foi executado; os comandos que ele chama foram testados).
 - **NÃO FEITO**: alteração do planejamento, execução sobre relatórios reais, Bloco 2, ligações, créditos, Docker, banco, agentes existentes, PR, merge.
+
+## 2026-12-07 — Revisão 3 do anonimizador: contexto sensível prevalece — Claude
+
+- **ORIGEM**: revisão do operador sobre `9e0adc3` (15h30): achados 1–6 aprovados; problema residual reproduzido com dados sintéticos: em `agent_config.headers`, `"123"`, `417`, `"!?$%&*!"` e `"assistant"` eram mantidos, e nenhuma verificação os acusava.
+- **CORREÇÃO**: contexto sensível prevalece sobre todas as exceções de preservação (inteiros pequenos, valores estruturais, símbolos, códigos curtos), com a decisão tomada uma vez por valor e aplicada em todo o arquivo (injetividade global mantida); só a string vazia é mantida. Chaves com espaço próprio: as estruturais conhecidas continuam mantidas, e as demais são substituídas.
+- **VERIFICAÇÃO**: `leakPaths` acusa (`<sensivel>`, sem imprimir o valor) qualquer valor do bruto em contexto sensível que reapareça idêntico na fixture, inclusive a string JSON inteira.
+- **CLI**: `fixture-check.mjs` sem `--promover` descartava o primeiro argumento (`promoteAt = -1`); corrigido.
+- **VALIDAÇÃO**: harness 75/0 (4 novos), paridade com a VAP 17/0 (2 novos: CLI sem `--promover`; fixture com os quatro valores mantidos REPROVADA com 4 vazamentos). Planejamento não alterado.
+- **NÃO FEITO**: execução sobre relatórios reais, Bloco 2, ligações, créditos, PR, merge.

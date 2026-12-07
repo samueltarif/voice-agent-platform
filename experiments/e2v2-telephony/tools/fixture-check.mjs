@@ -18,7 +18,9 @@ import { checkFixture } from '../src/fixture-verdict.mjs';
 const args = process.argv.slice(2);
 const promoteAt = args.indexOf('--promover');
 const dest = promoteAt >= 0 ? args[promoteAt + 1] : undefined;
-const [rawFile, fixtureFile] = args.filter((_, i) => i !== promoteAt && i !== promoteAt + 1);
+const positional =
+  promoteAt < 0 ? args : args.filter((_, i) => i !== promoteAt && i !== promoteAt + 1);
+const [rawFile, fixtureFile] = positional;
 if (!rawFile || !fixtureFile || (promoteAt >= 0 && !dest)) {
   console.error('uso: fixture-check.mjs <bruto.json> <fixture.json> [--promover <destino.json>]');
   process.exit(2);

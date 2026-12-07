@@ -303,3 +303,90 @@ test('achado 5: pré-condições e sobras de interrupção', () => {
   );
   assert.equal(sweep.status, 2, 'varredura só aceita .../fixtures/quarentena');
 });
+
+const REPRO = {
+  agent_config: {
+    headers: { authorization: '123', password: 417, secret: '!?$%&*!', token: 'assistant' },
+  },
+  chat: [],
+};
+const headersOf = (report) => Object.values(Object.values(report.agent_config)[0]);
+
+test('revisão 3: os quatro valores do caso reproduzido são substituídos (contexto sensível prevalece)', () => {
+  const fixture = anonymize(REPRO);
+  const values = headersOf(fixture);
+  for (const kept of ['123', 417, '!?$%&*!', 'assistant'])
+    assert.equal(values.includes(kept), false, String(kept));
+  assert.ok(values.filter((v) => typeof v === 'string').every((v) => /^redigido-\d+$/.test(v)));
+  assert.equal(typeof values[1], 'number', 'tipo preservado');
+  assert.ok(Number.isInteger(values[1]) && values[1] !== 417);
+  assert.deepEqual(Object.keys(fixture), ['agent_config', 'chat'], 'chaves estruturais mantidas');
+  assert.ok(clean(fullCheck(REPRO, fixture)), text(fullCheck(REPRO, fixture)));
+});
+
+test('revisão 3: o verificador detecta cada um dos quatro valores se permanecer', () => {
+  const fixture = anonymize(REPRO);
+  const headerKey = Object.keys(fixture.agent_config)[0];
+  const keys = Object.keys(fixture.agent_config[headerKey]);
+  const originals = ['123', 417, '!?$%&*!', 'assistant'];
+  originals.forEach((original, i) => {
+    const tampered = structuredClone(fixture);
+    tampered.agent_config[headerKey][keys[i]] = original;
+    const leaks = leakPaths(REPRO, text(tampered));
+    assert.ok(
+      leaks.some((p) => p.endsWith('<sensivel>')),
+      `valor ${i} não detectado: ${text(leaks)}`,
+    );
+    assert.equal(text(leaks).includes(String(original)), false, 'o caminho não imprime o valor');
+  });
+  // O mesmo valor sensível aparecendo em OUTRO lugar da fixture também é detectado.
+  const elsewhere = structuredClone(fixture);
+  elsewhere.chat.push({ role: 'user', content: '!?$%&*!' });
+  assert.ok(leakPaths(REPRO, text(elsewhere)).some((p) => p.endsWith('<sensivel>')));
+});
+
+test('revisão 3: valor sensível em um ponto é substituído em todo o arquivo (injetividade global)', () => {
+  const raw = {
+    agent_config: { headers: { token: 'assistant', password: 417 } },
+    chat: [
+      { role: 'assistant', content: 'oi' },
+      { role: 'user', content: '' },
+    ],
+    call_analysis: { count: 417, x: 5 },
+    recording: { url: '' },
+  };
+  const fixture = anonymize(raw);
+  const all = pairs(raw, fixture);
+  const forward = new Map();
+  const backward = new Map();
+  for (const [from, to] of all.filter(([a]) => !a.startsWith('k:'))) {
+    if (forward.has(from)) assert.equal(forward.get(from), to, `função: ${from}`);
+    if (backward.has(to)) assert.equal(backward.get(to), from, 'injetivo');
+    forward.set(from, to);
+    backward.set(to, from);
+  }
+  assert.notEqual(fixture.chat[0].role, 'assistant', 'mesmo valor ⇒ mesmo tratamento');
+  assert.equal(fixture.call_analysis.count === 417, false);
+  assert.equal(
+    fixture.call_analysis[Object.keys(fixture.call_analysis)[1]],
+    5,
+    'não sensível mantido',
+  );
+  assert.equal(fixture.chat[1].content, '', 'string vazia não carrega informação');
+  assert.equal(Object.values(fixture.recording)[0], '');
+  assert.deepEqual(
+    Object.keys(fixture.chat[0]),
+    ['role', 'content'],
+    'chaves estruturais mantidas',
+  );
+  assert.ok(clean(fullCheck(raw, fixture)), text(fullCheck(raw, fixture)));
+});
+
+test('revisão 3: JSON em contexto sensível é substituído inteiro, e o verificador o detecta', () => {
+  const raw = { voip: { meta: '{"a":1}' }, chat: [] };
+  const fixture = anonymize(raw);
+  assert.match(Object.values(fixture.voip)[0], /^redigido-\d+$/);
+  const tampered = structuredClone(fixture);
+  tampered.voip[Object.keys(tampered.voip)[0]] = '{"a":1}';
+  assert.ok(leakPaths(raw, text(tampered)).some((p) => p.endsWith('<sensivel>')));
+});

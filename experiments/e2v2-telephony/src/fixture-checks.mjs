@@ -7,7 +7,9 @@
  * 2. assinatura de argumentos `chat.tool_calls` × `function_calls` (chaves
  *    conhecidas pelo nome, desconhecidas pela posição; lado, tipos, igualdade,
  *    nome igual) — o que explica um `FUNCTION_CALLS_MISMATCH`; IGUAL;
- * 3. vazamento: nenhuma CHAVE ou TEXTO do bruto (≥ 4 caracteres, fora da lista
+ * 3. vazamento: nenhum valor que o bruto tenha em CONTEXTO SENSÍVEL reaparece
+ *    idêntico na fixture (por menor que seja: inteiro, símbolo, código curto,
+ *    valor estrutural); nenhuma CHAVE ou TEXTO do bruto (≥ 4 caracteres, fora da lista
  *    mantida) nem número longo do bruto reaparece em chaves ou valores da
  *    fixture, inclusive dentro de JSON serializado;
  * 4. padrões sensíveis em chaves e valores da fixture (inclusive em JSON);
@@ -26,6 +28,7 @@ import {
   KNOWN_KEYS,
   MAX_PRESERVED_NUMBER,
   NUMERIC_KEYS,
+  SENSITIVE_KEY,
   isPreservedString,
 } from './anonymizer.mjs';
 
@@ -178,6 +181,28 @@ function collect(value) {
 const sensitiveText = (text) => text.length >= 4 && !isPreservedString(text) && !ALIAS.test(text);
 
 /**
+ * Valores (strings não vazias e números) que o bruto tem em CONTEXTO SENSÍVEL,
+ * com o caminho seguro da ocorrência. Mesmo percurso do anonimizador: JSON em
+ * string só é aberto fora de contexto sensível. Strings vazias e booleanos não contam.
+ */
+function sensitiveRawValues(raw) {
+  const found = [];
+  const visit = (value, sensitive, path) => {
+    if (Array.isArray(value)) value.forEach((item, i) => visit(item, sensitive, `${path}[${i}]`));
+    else if (isObject(value)) {
+      for (const [k, v] of Object.entries(value))
+        visit(v, sensitive || SENSITIVE_KEY.test(k), `${path}.${safeKey(k)}`);
+    } else if (typeof value === 'string') {
+      const parsed = sensitive ? undefined : jsonContainer(value);
+      if (parsed) visit(parsed, false, `${path}<json>`);
+      else if (sensitive && value !== '') found.push({ value, path });
+    } else if (typeof value === 'number' && sensitive) found.push({ value, path });
+  };
+  visit(raw, false, '$');
+  return found;
+}
+
+/**
  * Chaves e textos do bruto (≥ 4 caracteres, fora da lista mantida) e números
  * longos do bruto que reaparecem em CHAVES ou VALORES da fixture (inclusive
  * em JSON serializado). Devolve só caminhos do BRUTO, com chaves seguras.
@@ -192,6 +217,22 @@ export function leakPaths(raw, fixture, allowed = undefined) {
     target.strings.some((leaf) => leaf.includes(text)) ||
     (/^\d{8,}$/.test(text) && fixtureNumbersAsText.includes(text));
   const found = [];
+  // Valor sensível do bruto que permanece IDÊNTICO em qualquer valor da fixture — inclusive
+  // inteiros pequenos, símbolos, códigos curtos e valores estruturais (o contexto sensível prevalece).
+  // Toda folha da fixture, inclusive a string JSON inteira E as folhas dentro dela.
+  const fixtureValues = new Set();
+  const addAll = (value) => {
+    if (Array.isArray(value)) value.forEach(addAll);
+    else if (isObject(value)) Object.values(value).forEach(addAll);
+    else {
+      fixtureValues.add(`${typeof value}:${value}`);
+      const parsed = typeof value === 'string' ? jsonContainer(value) : undefined;
+      if (parsed) addAll(parsed);
+    }
+  };
+  addAll(typeof fixture === 'string' ? JSON.parse(fixture) : fixture);
+  for (const { value, path } of sensitiveRawValues(raw))
+    if (fixtureValues.has(`${typeof value}:${value}`)) found.push(`${path}<sensivel>`);
   traverse(
     raw,
     (value, path) => {
