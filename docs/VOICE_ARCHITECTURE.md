@@ -4,6 +4,8 @@ Este documento especifica o funcionamento técnico do serviço de voz (`apps/voi
 
 > **Revisado em**: 21 de Setembro de 2026 (PROMPT-001B)
 
+> **Nota de vigência (07/12/2026, DEC-078):** este documento é anterior às decisões de telefonia e conversa em vigor. Na arquitetura atual, a **Millis** conduz a conversa (STT, LLM, TTS, interrupções), a **Twilio** é a telefonia (conexão direta `<Connect><Stream>`) e a **VAP** cuida de dados, ferramentas, agenda, supressão, financeiro e isolamento (DEC-042, DEC-073, DEC-076, DEC-077). Onde houver divergência, prevalecem `docs/DECISIONS_LOG.md`, `docs/PROJECT_STATUS.md` e `docs/architecture/E2V_RESEARCH_AND_VALIDATION.md`. O conteúdo abaixo é mantido como referência conceitual.
+
 ---
 
 ## 1. Princípios Operacionais da Conversação de Voz

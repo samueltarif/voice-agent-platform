@@ -1,6 +1,7 @@
 # ADR-018: OpenAI Conversation Model Adapter and Primary Provider Decision
 
-- **Status**: Accepted
+- **Status**: Superseded como provedor primário de conversa (07/12/2026; antes: Accepted)
+- **Nota de vigência (07/12/2026, DEC-078)**: a DEC-042 selecionou a Millis AI para conversação outbound (STT, LLM, TTS) e a DEC-076 fixou que a Millis conduz o diálogo. O adaptador OpenAI permanece no código, offline, como registro histórico; não é o provedor do piloto. O conteúdo abaixo é mantido sem alteração.
 - **Data**: 2026-09-29 (Atualizado: 2026-09-30)
 
 ---

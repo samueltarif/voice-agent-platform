@@ -2,6 +2,8 @@
 
 Este documento define a metodologia de apropriação de custos, precificação unitária de chamadas de voz com IA e controle de consumo por organização cliente.
 
+> **Nota de vigência (07/12/2026, DEC-078):** este documento é anterior às decisões de telefonia e conversa em vigor. Na arquitetura atual, a **Millis** conduz a conversa (STT, LLM, TTS, interrupções), a **Twilio** é a telefonia (conexão direta `<Connect><Stream>`) e a **VAP** cuida de dados, ferramentas, agenda, supressão, financeiro e isolamento (DEC-042, DEC-073, DEC-076, DEC-077). Onde houver divergência, prevalecem `docs/DECISIONS_LOG.md`, `docs/PROJECT_STATUS.md` e `docs/architecture/E2V_RESEARCH_AND_VALIDATION.md`. O conteúdo abaixo é mantido como referência conceitual. Custos observados até agora: E0 ≈ US$ 0,21 por 64 s; E2-V ≈ US$ 0,07–0,30 por sessão; conversão de créditos da Millis em US$ ainda não registrada (Bloco 1 da DEC-078).
+
 ---
 
 ## 1. Estrutura de Custo Unitário por Chamada
