@@ -89,7 +89,7 @@ Hipóteses a validar (relatório de 02/12, §3; `E2V_RESEARCH_AND_VALIDATION.md`
 3. ~~Encerramento formal do Bloco 1~~ — aprovado em 07/12/2026, com as ressalvas do §7 (DEC-080).
 4. ~~Decisões de entrada do Bloco 2 (§8.1)~~ — aprovadas em 07/12/2026 (DEC-080), inclusive a barreira concorrente universal.
 5. Autorização do Bloco 2 (desenvolvimento funcional), na organização do §8.
-5a. Autorização do merge da PR de integração do Bloco 1 (§11), depois do gate Windows do operador.
+5a. Autorização do merge da PR #187, de integração do Bloco 1 (§11), depois do gate Windows do operador.
 6. NUM-0 antes do Bloco 3.
 
 ## 5. Riscos residuais da E2 que os blocos precisam tratar
@@ -374,7 +374,7 @@ Nenhum parâmetro não comprovado é exposto como funcionalidade garantida. Deta
 
 ## 11. Integração da branch experimental à `main`
 
-**Atualização de 07/12/2026, 16h39 (DEC-080):** PR única **autorizada e aberta** com as verificações abaixo (1–3 e 5) executadas no HEAD final. O **merge não está autorizado**: depende do gate Windows do operador (4) e de autorização expressa. As quatro fixtures são geradas localmente pelo operador (`experiments/e2v2-telephony/FIXTURES.md`) e **não** bloqueiam a integração.
+**Atualização de 07/12/2026, 16h39 (DEC-080):** PR única **#187 autorizada e aberta** com as verificações abaixo (1–3 e 5) executadas no HEAD final. O **merge não está autorizado**: depende do gate Windows do operador (4) e de autorização expressa. As quatro fixtures são geradas localmente pelo operador (`experiments/e2v2-telephony/FIXTURES.md`) e **não** bloqueiam a integração.
 
 **Uma única PR** com a branch `exp/e2v2-telephony` como está, merge com commit de merge preservando os commits, porque a documentação aponta para o harness e a B2-0 usa o analisador e o anonimizador dele.
 
