@@ -1,6 +1,8 @@
 # E2-V2 — Bloco 1: validação telefônica (DEC-078)
 
-> **Estado (07/12/2026):** preparação OFFLINE concluída (complemento da L1 Qualitec no mesmo dia) na branch `exp/e2v2-telephony` (base `main` `59c0194`). **Ligações NÃO executadas e NÃO autorizadas**; nenhum crédito consumido; nenhum recurso criado nos fornecedores. Blocos 2 e 3 não autorizados. Knowledge v2 OFF; NUM-0 pendente; DEC-042 preservado.
+> **Estado (07/12/2026, 13h44): Bloco 1 EXECUTADO e CONSOLIDADO** (DEC-079). Foram 5 ligações reais supervisionadas e 1 tentativa sem discagem, com US$ 1,34 registrados de US$ 5,00. Critérios de saída essenciais atendidos **com ressalvas**; o encerramento formal depende do operador. Resultado completo: [`E2V2_RESULTS.md`](E2V2_RESULTS.md). Evidência sanitizada: [`evidence/E2V2_EVIDENCE_SANITIZED.json`](evidence/E2V2_EVIDENCE_SANITIZED.json). Bloco 2 e Bloco 3 não autorizados. Knowledge v2 OFF; NUM-0 pendente; DEC-042 preservado.
+>
+> *Estado anterior (07/12/2026, manhã):* preparação offline concluída, ligações não autorizadas.
 >
 > Harness: `experiments/e2v2-telephony/` ([README](../../../experiments/e2v2-telephony/README.md), [roteiro operacional](../../../experiments/e2v2-telephony/RUNBOOK.md)). Esta pasta recebe, depois das ligações, a evidência **redigida e anonimizada** e o documento de resultados.
 
@@ -53,10 +55,11 @@ Achados:
 3. **Cortesias de encerramento depois do pedido** (achado acima): decidir o tratamento antes da operação real; qualquer mudança no classificador exige autorização e testes adversariais.
 4. **Coleta de dados de qualificação** (C11): se adotada no produto, validação no servidor, armazenamento por organização com finalidade e retenção definidas (LGPD) e nenhuma escrita em CRM externo antes da autorização de integrações com escrita.
 
-## 5. Registros pendentes a consolidar na entrega do Bloco 1
+## 5. Registros consolidados na entrega do Bloco 1 (07/12/2026, 13h44)
 
-- `PROJECT_STATUS.md`: merge da #186 (`59c0194`, árvore idêntica a `3a88abe`, só documentação); encerramento de #150–#155 como substituídas pela DEC-078 (branches preservadas); estado do Bloco 1 (preparação, ligações, resultados).
-- `DECISIONS_LOG.md`: orçamento e ajustes do Bloco 1 (07/12/2026), inclusive a L1 Qualitec; requisitos da E4 e itens do Bloco 2 (§4); decisões que os resultados exigirem (agente temporário × outra forma, correlação, autenticação do relatório).
-- `AI_WORKLOG.md`: preparação, execução e resultados.
-- `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md`: resultado do Bloco 1 e ajustes do desenho do Bloco 2.
-- Esta pasta: evidência anonimizada e documento de resultados (C1–C10 classificadas `REAL`/`DOC`/`HIPÓTESE`/`LACUNA`, avaliação dos critérios da Media Bridge).
+- ✅ `PROJECT_STATUS.md`: merge da #186 (`59c0194`, árvore idêntica a `3a88abe`, só documentação); encerramento de #150–#155 como substituídas pela DEC-078 (branches preservadas); estado do Bloco 1 (preparação, ligações, resultados).
+- ✅ `DECISIONS_LOG.md` (DEC-079): orçamento e ajustes do Bloco 1 (07/12/2026), inclusive a L1 Qualitec; requisitos da E4 e itens do Bloco 2 (§4); decisões que os resultados exigirem (agente temporário × outra forma, correlação, autenticação do relatório).
+- ✅ `AI_WORKLOG.md`: preparação, execução e resultados.
+- ✅ `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §7–§9: resultado, organização do Bloco 2, cenários do Bloco 3.
+- ✅ `docs/plans/AGENT_CONVERSATIONAL_NATURALNESS_REQUIREMENT.md` §6: achados de naturalidade.
+- ✅ Esta pasta: evidência anonimizada e documento de resultados (C1–C10 classificadas `REAL`/`DOC`/`HIPÓTESE`/`LACUNA`, avaliação dos critérios da Media Bridge).

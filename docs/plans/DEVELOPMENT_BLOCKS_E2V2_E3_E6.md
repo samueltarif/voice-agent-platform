@@ -2,6 +2,8 @@
 
 > **Status:** estrutura **APROVADA** pelo operador em 07/12/2026 (DEC-078). **Execução NÃO autorizada:** cada bloco só começa com autorização expressa própria. Este documento não autoriza código, ligações, gastos, merge, migrations em bancos existentes nem configuração de fornecedores.
 >
+> **Atualização de 07/12/2026 (consolidação do Bloco 1):** o Bloco 1 foi preparado offline e **executado** dentro do orçamento autorizado (US$ 1,34 de US$ 5,00). Resultado, critérios de saída e requisitos estão no §7. A proposta de organização do Bloco 2 em entregas está no §8, e os cenários do Bloco 3, no §9. O encerramento formal do Bloco 1 e a autorização do Bloco 2 dependem do operador.
+>
 > **Origem:** relatório estratégico de contexto de 02/12/2026 (revisão somente leitura da `main` `d319904`; preservado em `docs/research/STRATEGIC_CONTEXT_REVIEW_2026-12-02.md`), que apontou: E2 concluída só offline; nenhuma composição de produção; contratos da conexão telefônica direta ainda não comprovados; fronteira da "E3" inconsistente entre os documentos.
 
 ## 1. Por que reorganizar
@@ -15,7 +17,7 @@
 
 | Bloco | Conteúdo | Natureza | Status |
 | :- | :- | :- | :- |
-| **1 — E2-V2** | Validação telefônica dos contratos da conexão direta Twilio → Millis | Sessões reais supervisionadas, pagas, fora da plataforma | Estrutura aprovada; **execução NÃO autorizada** (exige autorização e orçamento) |
+| **1 — E2-V2** | Validação telefônica dos contratos da conexão direta Twilio → Millis | Sessões reais supervisionadas, pagas, fora da plataforma | **EXECUTADO em 07/12/2026** (5 ligações + 1 tentativa sem discagem; US$ 1,34). Critérios essenciais atendidos **com ressalvas**; encerramento formal pendente do operador (§7) |
 | **2 — E3 + E4 + E5** | Telas, adaptadores e montagem supervisionada | Desenvolvimento OFFLINE integrado | Estrutura aprovada; **execução NÃO autorizada** |
 | **3 — E6** | Ligação real iniciada pela VAP | Validação real supervisionada | Estrutura aprovada; **execução NÃO autorizada** |
 
@@ -78,10 +80,12 @@ Hipóteses a validar (relatório de 02/12, §3; `E2V_RESEARCH_AND_VALIDATION.md`
 
 ## 4. Pendências de decisão do operador
 
-1. Autorização e orçamento do Bloco 1.
-2. Destino das PRs #150–#155 (avaliação individual no §6).
-3. Autorização do Bloco 2 (pode ser parcial: E3 em paralelo ao Bloco 1).
-4. NUM-0 antes do Bloco 3.
+1. ~~Autorização e orçamento do Bloco 1~~ — autorizado e executado em 07/12/2026 (US$ 5,00 / interrupção US$ 4,00 / US$ 1,50 por ligação).
+2. ~~Destino das PRs #150–#155~~ — encerradas em 07/12/2026 como substituídas pela DEC-078; branches preservadas (§6).
+3. Encerramento formal do Bloco 1, com as ressalvas do §7.
+4. Decisões de entrada do Bloco 2 (§8.1).
+5. Autorização do Bloco 2, na organização do §8.
+6. NUM-0 antes do Bloco 3.
 
 ## 5. Riscos residuais da E2 que os blocos precisam tratar
 
@@ -110,7 +114,7 @@ Riscos registrados no merge da #184 (`PROJECT_STATUS.md` §2), com o bloco respo
 
 "Agente da E2" = versão publicada que contém alguma ferramenta de agendamento, `lead.record_outcome` ou `lead.record_opt_out`. A frase do `PROJECT_STATUS.md` §2 ("campanhas legadas podem discar o mesmo telefone em paralelo") refere-se só ao caso legada × legada.
 
-## 6. Avaliação individual das PRs abertas #150–#155
+## 6. Avaliação individual das PRs #150–#155 (encerradas em 07/12/2026, branches preservadas)
 
 Todas foram abertas em 11/11/2026, sobre a `main` `0561f39`, antes da E0 e da DEC-073 a DEC-078. As PRs #151–#154 estão empilhadas sobre a #150. A #150 e a #155 têm conflito com a `main` atual. Nenhuma é integrável como está (DEC-073). **O destino de cada uma é decisão do operador;** a coluna "Recomendação" é proposta.
 
@@ -122,3 +126,72 @@ Todas foram abertas em 11/11/2026, sobre a `main` `0561f39`, antes da E0 e da DE
 | **#153** — 008-MVP3 mapeamento | Mapeamento determinístico da versão publicada do Agent Studio para `agent_config` da Millis (prompt, primeira fala, idioma, `session_timeout`), com relatório por campo; ferramentas deliberadamente fora | **Diretamente relevante** para a E4. Precisa de atualização: incluir as ferramentas da E2 (POST, contrato `result`, credencial por tentativa), inatividade e `max_idle` comprovados, e respeitar o requisito de naturalidade | **Aproveitar:** portar para PR nova do Bloco 2 (E4) sobre a `main`, depois do Bloco 1 |
 | **#154** — 008-OF6 preflight | Checklist de prontidão *value-blind* (bloqueios de código, de fornecedor e de operador) e runbook do primeiro teste real | Runbook escrito para SIP/S2–S4; o conceito de *preflight* sem expor valores serve ao **Bloco 1** e ao **Bloco 3** | **Aproveitamento parcial:** adaptar o checklist e o runbook para WSS direto ao preparar o Bloco 1/E6; fechar a PR original sem merge |
 | **#155** — navegação do painel (DEC-053) | Lista única de módulos, motivo real quando falta organização, rótulos honestos ("Ambiente offline · sem discagem real"), acessibilidade | **Continua relevante:** a `main` ainda mostra "Em breve" e "Workspace Demo" em `apps/web/src/shell/`. Independente da telefonia; conflita com a `main` | **Aproveitar:** atualizar sobre a `main` (rebase ou PR nova) dentro da E3, incluindo os módulos novos (revisão, agenda, leads); exige gate Windows antes do merge, como registrado na própria PR |
+
+## 7. Resultado do Bloco 1 (07/12/2026)
+
+Relatório completo: [`docs/research/e2v2/E2V2_RESULTS.md`](../research/e2v2/E2V2_RESULTS.md). Evidência sanitizada: [`docs/research/e2v2/evidence/E2V2_EVIDENCE_SANITIZED.json`](../research/e2v2/evidence/E2V2_EVIDENCE_SANITIZED.json).
+
+**Comprovado (REAL):**
+- relatório pelo canal telefônico em 4/4 ligações atendidas, 2–3 s depois do fim;
+- agente temporário criado e excluído (6/6);
+- ferramentas autenticadas por credencial da tentativa (5 chamadas, caminho positivo);
+- correlação no servidor por agente exclusivo + sessão + token + CallSid persistido;
+- token na URL (4/4) e cabeçalho do relatório (1/1 configurado);
+- estrutura do relatório com profundidade ≤ 6 e nada fora da inspeção;
+- estados `user-ended` e `timeout` (Millis) e `initiated`, `ringing`, `in-progress`, `completed`, `no-answer` (Twilio, assinaturas válidas);
+- ligação não atendida sem cobrança e sem relatório (1 cenário);
+- perfis de naturalidade aceitos pela API.
+
+**Inconclusivo (LACUNA), não aprovado:**
+- opt-out em telefonia;
+- aceite canônico ponta a ponta;
+- reentrega do relatório (nenhuma em 421 s, depois de 500 e de resposta lenta);
+- recuperação de relatório de ligação atendida;
+- correlação direta Twilio ↔ Millis (nenhum CallSid ou metadado no relatório);
+- `agent-ended`;
+- `extra_prompt_webhook`;
+- efeito acústico e percepção da naturalidade;
+- coleta comercial completa e exata (o e-mail capturado diverge do roteiro).
+
+**Achados da análise local pela VAP:**
+- `user-ended` é mapeado como `UNKNOWN`: confirmado no código.
+- `FUNCTION_CALLS_MISMATCH` em 3/4 relatórios, com causa não determinada. A hipótese principal é o `include_metadata` do harness. Esse achado leva à ordem `UNKNOWN` e manda a intenção da L2 para revisão, o que é conservador e correto.
+
+**Media Bridge:** necessidade imediata não demonstrada. Os critérios (c) (conteúdo) e (d) ficam inconclusivos até a investigação do `FUNCTION_CALLS_MISMATCH`.
+
+## 8. Proposta de organização do Bloco 2 em entregas (NÃO autorizada)
+
+Mantém o escopo aprovado de E3 + E4 + E5 e incorpora os requisitos do Bloco 1. A validação segue a metodologia do §2.2: testes direcionados e gate Linux por PR, auditoria consolidada do bloco e gate Windows uma vez no HEAD final.
+
+### 8.1 Decisões de entrada (operador)
+
+1. Caminho de correlação: agente temporário **exclusivo por tentativa** como âncora obrigatória enquanto o relatório não trouxer identificador da Twilio. Hoje a Opção A da DEC-073 é provisória.
+2. Formato conversacional da confirmação de agenda: altera o texto da pergunta canônica da DEC-077, mantendo o controle determinístico no backend. Inclui o tratamento das despedidas depois do pedido.
+3. Escopo da coleta de dados de qualificação no produto (finalidade, retenção, LGPD).
+4. Fornecimento de fixtures: o operador anonimiza localmente os 4 relatórios brutos, preservando a estrutura, para servirem de fixtures. Os brutos nunca vão para o repositório.
+
+### 8.2 Entregas
+
+| Entrega | Etapa | Conteúdo | Depende de |
+| :- | :- | :- | :- |
+| **B2-0 Fixtures e diagnóstico** | E4 | Fixtures anonimizadas dos relatórios telefônicos reais; diagnóstico do `FUNCTION_CALLS_MISMATCH` (comparação só de chaves); reavaliação dos critérios (c) e (d) da Media Bridge | 8.1-4 |
+| **B2-1 Adaptador do relatório** | E4 | Mapeamento de fim (`user-ended` observado; demais documentados e sinalizados); reconciliação `chat` × `function_calls` sem inventar ordem; regra de profundidade ⇒ INCOMPLETO; opt-out inequívoco preservado; testes adversariais | B2-0 |
+| **B2-2 Recuperação e processamento durável** | E4/E5 | Recuperação independente (histórico por agente ou sessão); processamento durável; idempotência por digest; reconciliação; revisão humana quando faltar evidência; agendador (`expireOverdue`) | B2-1 |
+| **B2-3 Originação e agente por tentativa** | E4 | Originação Twilio `<Connect><Stream>` atrás da porta existente (reaproveitando a #150 sem SIP); criação, uso e exclusão do agente exclusivo; `agent_id` e `CallSid` persistidos; credencial por tentativa; token do relatório; vínculo de sessão | 8.1-1 |
+| **B2-4 Configuração do agente comercial** | E4 | Mapeamento da versão publicada para a configuração da Millis (reaproveitando a #153); separação de voz, persona, nome do agente e configuração comercial; requisitos de prospecção B2B (`E2V2_RESULTS.md` §8.6); telefone de destino confirmado em vez de pedido de novo; dados parciais marcados como parciais. O agente Qualitec original não é tocado | B2-3; 8.1-3 |
+| **B2-5 Confirmação de agenda conversacional** | E4 | Representação técnica × fala; confirmação inequívoca e determinística, inclusive com datas ambíguas; sem flexibilizar a correspondência | 8.1-2 |
+| **B2-6 Telas e operação humana** | E3 | Fila de revisão humana (barreira de discagem, opt-out pendente, conteúdo não inspecionado); agenda e reuniões; ficha do lead (dados parciais); navegação (#155) | — (pode começar primeiro) |
+| **B2-7 Montagem supervisionada** | E5 | Composição fail-closed; gateway HTTPS mínimo separado; worker real; reserva financeira obrigatória; migrations limpas para banco novo; observabilidade mínima; aprendizados de TLS no Windows (`NODE_USE_SYSTEM_CA=1`, sem desativar a validação) | B2-1 a B2-6 |
+
+Os controles de naturalidade do Agent Studio continuam como requisito futuro. Só os recursos comprovados entram no Bloco 2; os demais dependem de validação real (§9).
+
+## 9. Cenários acrescentados ao Bloco 3 (E6)
+
+Validações supervisionadas exigidas antes de qualquer operação comercial:
+- opt-out falado pela agente, com encerramento (`agent-ended`);
+- fluxo de prospecção Qualitec completo, com aceite canônico ponta a ponta e intenção reconciliada;
+- coleta completa com confirmação de telefone e e-mail;
+- observação de reentrega ou recuperação do relatório;
+- cabeçalho do relatório em mais de uma amostra;
+- avaliação comparativa de vozes e perfis de naturalidade, com critérios definidos antes;
+- ligação não atendida, ocupada e recusada.

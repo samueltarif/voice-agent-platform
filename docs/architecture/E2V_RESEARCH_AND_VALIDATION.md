@@ -220,6 +220,16 @@ O adaptador e o autenticador **não estão compostos** em produção: a fiação
 
 ## 8. Divergências e limitações registradas
 
+> **Atualização de 07/12/2026 — validação telefônica E2-V2 (DEC-079, `docs/research/e2v2/E2V2_RESULTS.md`):**
+> - pelo canal Twilio `<Connect><Stream>`, o relatório chegou em 4/4 ligações atendidas, 2–3 s depois do fim, com as mesmas chaves de topo;
+> - `call_status` `user-ended` e `timeout` foram observados; o adaptador da #184 mapeia `user-ended` como `UNKNOWN`;
+> - o `session_data_webhook` como objeto com cabeçalho foi recebido com cabeçalho válido na única ligação em que foi configurado (n = 1);
+> - `call_id`, `metadata` e `carrier_call_log` vieram sem identificador da Twilio;
+> - 3/4 relatórios geraram `FUNCTION_CALLS_MISMATCH` (causa não determinada);
+> - nenhuma reentrega foi observada em 421 s depois de resposta 500 ou lenta.
+>
+> As linhas abaixo, de 27/11/2026, continuam como registro da E2-V.
+
 ### 8.1 Pesquisas × evidência real
 
 | Tema | O que a pesquisa afirmou | Evidência real | Situação |

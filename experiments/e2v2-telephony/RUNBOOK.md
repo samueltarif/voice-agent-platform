@@ -15,6 +15,10 @@ cd experiments\e2v2-telephony
 winget install --id Cloudflare.cloudflared # se o preflight avisar que falta
 ```
 
+**Aprendizados da execução de 07/12/2026 (Windows):**
+- Se uma chamada ao fornecedor falhar com `SELF_SIGNED_CERT_IN_CHAIN` (proxy ou antivírus com certificado corporativo), defina `$env:NODE_USE_SYSTEM_CA = '1'` só nas janelas B e C (Node 24 usa então os certificados do Windows, **mantendo a validação TLS**) e remova ao final. **Nunca** desative a validação TLS (`NODE_TLS_REJECT_UNAUTHORIZED` e similares).
+- No `--import` do carregador TypeScript (§5), use barras normais no caminho (`./packages/database/src/test-support/typescript-source-loader.mjs`).
+
 Escolha uma **voz não premium** no painel da Millis (o TTS premium custou ~3× na E2-V) e anote `provider` e `voice_id`.
 
 ## 1. Abrir a sessão (3 janelas do PowerShell, todas em `experiments\e2v2-telephony`)
@@ -107,7 +111,7 @@ node tools\run.mjs L5
 
 ```powershell
 cd ..\..
-node --experimental-transform-types --no-warnings --import .\packages\database\src\test-support\typescript-source-loader.mjs `
+node --experimental-transform-types --no-warnings --import ./packages/database/src/test-support/typescript-source-loader.mjs `
   experiments\e2v2-telephony\tools\analyze-with-vap.mjs `
   experiments\e2v2-telephony\runs\<tentativa>\raw\report-1.json experiments\e2v2-telephony\runs\<tentativa>\summary.json
 ```

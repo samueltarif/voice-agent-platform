@@ -30,11 +30,11 @@ Classificação pela evidência de 27/11/2026 (E2-V). **Campo "presente"** = apa
 | Manter fala interrompida | `flow.interruption.keep_interruption_message` | ✓ efeito observado (exp. 5: "Você ainda" mantido no histórico) | **Comprovado** |
 | Aviso de inatividade | `flow.inactivity_handling.idle_time`, `.message` | ✓ aviso e retomada (exp. 4–5) | **Comprovado** (repetição do aviso: a validar) |
 | Encerramento por silêncio | `session_timeout.max_idle`, `.message` | ✓ encerra; `call_status: "timeout"` (exp. 5) | **Comprovado** (relação com o aviso: hipótese, 1 sessão) |
-| Duração máxima | `session_timeout.max_duration` | campo presente | A validar |
-| Encerramento pelo agente | `flow.agent_terminate_call` | campo presente; comportamento não medido | A validar |
-| Atraso de resposta | `flow.response_delay` | campo presente (nulo) | **A validar** (unidade, faixa e efeito) |
-| Preenchimento automático | `flow.auto_fill_responses` | campo presente (nulo) | **A validar** (formato, idioma pt-BR, interação com ferramentas) |
-| Sensibilidade de detecção de voz | `vad_threshold` | campo presente (nulo) | **A validar** (faixa e efeito em telefonia 8 kHz) |
+| Duração máxima | `session_timeout.max_duration` | campo presente; aceito na criação de agentes (E2-V2, 07/12) | Aceito pela API; efeito a validar |
+| Encerramento pelo agente | `flow.agent_terminate_call` | aceito na criação (E2-V2 L2); `agent-ended` **não observado** | A validar |
+| Atraso de resposta | `flow.response_delay` | OpenAPI: `{generic_delay}` em ms; 700 ms e 100 ms aceitos pela API (E2-V2 L2/L3) | Formato **DOC**, aceitação **REAL**; efeito acústico **a validar** |
+| Preenchimento automático | `flow.auto_fill_responses` | OpenAPI: `response_gap_threshold` (ms) + frases; aceito pela API (E2-V2 L3) | Formato **DOC**, aceitação **REAL**; fala efetiva **não verificada** |
+| Sensibilidade de detecção de voz | `vad_threshold` | campo presente (nulo); fora de `flow` e sem faixa documentada; **não testado** na E2-V2 | **A validar** (faixa e efeito em telefonia 8 kHz) |
 | Quem fala primeiro / 1ª fala | `flow.user_start_first`, `first_message` | `first_message` observado; `user_start_first` presente | 1ª fala comprovada; `user_start_first` a validar |
 | Velocidade/ritmo da voz | `voice.settings` (por provedor, ex.: ElevenLabs) | campo presente (nulo); conteúdo depende do provedor | **A validar** (campos aceitos por provedor) |
 | Voz | `voice.provider`, `voice.voice_id`, `voice.model` | provedor e voz observados | Comprovado (escolha de voz); modelo a validar |
@@ -60,3 +60,39 @@ Notas:
 2. Confirmar os campos de `voice.settings` aceitos por provedor de voz.
 3. Definir os valores dos perfis Calmo/Natural/Dinâmico a partir das medições.
 4. Definir a prévia de voz (provedor, custo, limites) e a conversão de créditos.
+
+## 6. Achados da validação telefônica E2-V2 (07/12/2026)
+
+Fonte: [`docs/research/e2v2/E2V2_RESULTS.md`](../research/e2v2/E2V2_RESULTS.md) §2 (C10) e §5. **Continua não autorizado para implementação.**
+
+**Feedback do operador:**
+- **Voz "Ana":** sonolenta, pouco envolvente; a ligação foi encerrada antecipadamente.
+- **Voz "Diego":** melhor no geral (velocidade, menos pausas excessivas), porém:
+  - alterna momentos naturais e robóticos;
+  - tem aumentos bruscos de volume;
+  - perguntas soam como afirmações;
+  - algumas palavras pouco inteligíveis;
+  - dificuldade em capturar o telefone;
+  - abordagem inicial de atendimento receptivo, e não de prospecção ativa.
+
+As causas (TTS, LLM, prompt, telefonia a 8 kHz, STT) **não** foram isoladas. Não há conclusão entre os perfis de 100 ms e 700 ms. Aceitar a configuração não prova que ela é aplicada nem que é melhor.
+
+**Requisitos acrescentados para o futuro Agent Studio:**
+
+| Requisito | Situação |
+| :- | :- |
+| Escolha de voz | Suportado (provedor e `voice_id`); qualidade por voz **a avaliar** |
+| Prévia de voz | Sem API de prévia identificada na Millis — **a validar** |
+| Ritmo e velocidade | `voice.settings` por provedor — **a validar** |
+| Atraso de resposta | Aceito pela API — efeito **a validar** |
+| Entonação e expressividade (perguntas com entonação de pergunta) | **A validar** (voz, modelo de TTS e texto gerado) |
+| Estabilidade de volume | **A validar** (ocorrências relatadas) |
+| Pronúncia em português brasileiro (palavras pouco inteligíveis, números de telefone) | **A validar** |
+| Pausas naturais | **A validar** |
+| Interrupções | Comprovado (E2-V, WebSocket); em telefonia, só aceito |
+| Silêncio e encerramento | Aviso e `max_idle` comprovados; `timeout` observado em telefonia |
+| Preenchimento de espera | Aceito pela API — fala efetiva **não verificada** |
+| Perfis configuráveis (Calmo/Natural/Dinâmico) | Valores dependem das validações acima |
+| Compatibilidade e custo por provedor | Custo observado: Millis US$ 0,077–0,101 por minuto conectado (vozes testadas); **a validar** por voz e modelo |
+
+**Fala da confirmação de agenda:** separar a representação técnica (data absoluta, fuso, revisão da oferta, opção, sempre no backend) da fala, que deve ser objetiva (ex.: "Então, podemos marcar para quarta-feira, às dez da manhã?"), sem ler ano, minutos redundantes, identificador de fuso ou GMT. A confirmação continua inequívoca e determinística, inclusive com ambiguidade de datas, sem flexibilizar a correspondência. Como isso altera o texto da pergunta canônica (DEC-077), **exige decisão do operador**.
