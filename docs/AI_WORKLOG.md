@@ -19808,3 +19808,11 @@ Todas as afirmações sobre o provedor TypeSafe foram auditadas individualmente 
 - **NÃO ALTERADO**: código, testes, migrations, configurações; histórico do `AI_WORKLOG.md`; decisões anteriores (só notas datadas).
 - **VALIDAÇÃO**: `git diff --check`; revisão de links e estado. Sem gate completo (mudança só de documentação, `PROJECT_STATUS.md` §10).
 - **SAFETY**: nenhuma ligação, gasto, merge, banco, fornecedor ou endpoint público. Execução de nenhum bloco autorizada. Knowledge v2 OFF; NUM-0 pendente; DEC-042 preservado.
+
+## 2026-12-07 — DEC-078: complemento da PR #186 antes do merge — Claude
+
+- **PEDIDO DO OPERADOR**: confirmar e, se faltasse, complementar na própria #186: (1) risco de conteúdo não inspecionado além da profundidade 8; (2) concorrência entre campanhas legadas e a E2, considerando as correções da #184; (3) avaliação individual das PRs #150–#155; (4) preservação do relatório estratégico no repositório.
+- **CONFERÊNCIA**: (1) registrado só no `PROJECT_STATUS.md` §2, sem bloco responsável; (2) redação imprecisa diante do código; (3) e (4) ausentes.
+- **COMPLEMENTO**: `DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §5 (riscos residuais da E2 com o bloco responsável, inclusive profundidade 8, e tabela da ocupação do destino conferida em `packages/database/src/repositories/post-call-destination.ts` e `send-time-gates.ts` e no teste "mixed versions" de `scheduling-reaudit184.integration.test.ts`: bloqueio sem E2 só falta entre duas tentativas legadas; reconciliação aberta e órfã da E2 bloqueiam qualquer tentativa da mesma organização) e §6 (avaliação de cada PR a partir dos arquivos e descrições: #150 aproveitamento parcial alto sem o `<Dial><Sip>`; #151 e #152 referência SIP; #153 aproveitar na E4 com atualização; #154 adaptar ao Bloco 1/E6; #155 continua relevante, atualizar na E3); esclarecimento datado no `PROJECT_STATUS.md` §2; relatório de 02/12/2026 preservado em `docs/research/STRATEGIC_CONTEXT_REVIEW_2026-12-02.md`; referências no `AI_CONTEXT.md` e no `ROADMAP.md`.
+- **NÃO ALTERADO**: código, testes, migrations; destino das PRs (decisão do operador); nenhuma PR nova.
+- **VALIDAÇÃO**: `git diff --check`; revisão de links. Sem gate (só documentação). Sem merge, ligações ou gastos.

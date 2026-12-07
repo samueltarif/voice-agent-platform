@@ -2,7 +2,7 @@
 
 > **Status:** estrutura **APROVADA** pelo operador em 07/12/2026 (DEC-078). **Execução NÃO autorizada:** cada bloco só começa com autorização expressa própria. Este documento não autoriza código, ligações, gastos, merge, migrations em bancos existentes nem configuração de fornecedores.
 >
-> **Origem:** relatório estratégico de contexto de 02/12/2026 (revisão somente leitura da `main` `d319904`), que apontou: E2 concluída só offline; nenhuma composição de produção; contratos da conexão telefônica direta ainda não comprovados; fronteira da "E3" inconsistente entre os documentos.
+> **Origem:** relatório estratégico de contexto de 02/12/2026 (revisão somente leitura da `main` `d319904`; preservado em `docs/research/STRATEGIC_CONTEXT_REVIEW_2026-12-02.md`), que apontou: E2 concluída só offline; nenhuma composição de produção; contratos da conexão telefônica direta ainda não comprovados; fronteira da "E3" inconsistente entre os documentos.
 
 ## 1. Por que reorganizar
 
@@ -79,6 +79,46 @@ Hipóteses a validar (relatório de 02/12, §3; `E2V_RESEARCH_AND_VALIDATION.md`
 ## 4. Pendências de decisão do operador
 
 1. Autorização e orçamento do Bloco 1.
-2. Destino das PRs #150–#155.
+2. Destino das PRs #150–#155 (avaliação individual no §6).
 3. Autorização do Bloco 2 (pode ser parcial: E3 em paralelo ao Bloco 1).
 4. NUM-0 antes do Bloco 3.
+
+## 5. Riscos residuais da E2 que os blocos precisam tratar
+
+Riscos registrados no merge da #184 (`PROJECT_STATUS.md` §2), com o bloco responsável. Nenhum deles é removido por este documento.
+
+| Risco | Estado atual (código da `main`) | Bloco |
+| :- | :- | :- |
+| **Fala além da profundidade 8** | O adaptador inspeciona campos alternativos (fora de `content`) até 8 níveis de objeto/lista: até essa profundidade, qualquer campo não estrutural com letra ou dígito torna o histórico `INCOMPLETE` (lado seguro); **além disso, não há inspeção** e o histórico não é marcado como incompleto. Nenhum formato observado (1 amostra de navegador) chega perto disso. Metadados textuais futuros da Millis em campos rasos mandariam todos os relatórios para revisão. | **Bloco 1:** registrar a estrutura real do relatório pelo canal telefônico (profundidade máxima e campos textuais fora de `content`). **Bloco 2 (E4):** se o formato real se aproximar do limite ou trouxer metadados textuais, ajustar o adaptador antes da composição (decisão registrada). **Bloco 3:** conferir na reconciliação da E6 |
+| **Concorrência entre campanhas legadas e a E2** | Ver o detalhamento abaixo | **Bloco 2 (E5):** decidir se a ocupação do destino vale para qualquer tentativa antes de operar campanhas legadas e agentes da E2 em paralelo |
+| Relatório de tentativa sem sessão vinculada | Rejeitado; o opt-out dessa chamada só chega pela revisão `SESSION_NOT_BOUND` | Bloco 1 (correlação) e Bloco 2 (E4: vínculo) |
+| `expireOverdue` | Necessário para adotar órfãs e retomar opt-out pendente; não há agendador real | Bloco 2 (E5) |
+| Revisão humana sem tela | A barreira trava o telefone até a decisão humana | Bloco 2 (E3) |
+| Migration 0017 sem upgrade incremental | Só bancos descartáveis a aplicaram | Bloco 2 (E5: linha limpa para banco novo) |
+| Token do relatório na URL | Único mecanismo comprovado; sem anti-replay (idempotência por digest absorve) | Bloco 1 (H4) e Bloco 2 (E4/E5: redação nos logs de toda a infraestrutura) |
+| Fases de fala inertes da PR 1 | Sem efeito; remoção pendente | Bloco 2 (limpeza) |
+
+**Concorrência entre campanhas legadas e a E2 — detalhamento (código da #184).** A decisão é tomada numa única consulta, na transação do claim e sob a trava do telefone (`packages/database/src/repositories/post-call-destination.ts`, chamada por `send-time-gates.ts` para **toda** tentativa):
+
+| Situação no mesmo telefone e na mesma organização | Resultado do claim |
+| :- | :- |
+| Reconciliação pós-chamada aberta (qualquer agente que esteja discando) | Recusa `POST_CALL_RECONCILIATION_PENDING` — vale também para campanha legada |
+| Tentativa da E2 encerrada sem linha de reconciliação (órfã) | Recusa `POST_CALL_RECONCILIATION_PENDING` — vale também para campanha legada |
+| Tentativa em curso e **uma das duas** é de agente da E2 (E2 → legada ou legada → E2) | Recusa `DESTINATION_IN_FLIGHT` (teste `scheduling-reaudit184.integration.test.ts`, "mixed versions … never dial in parallel") |
+| Tentativa em curso e **as duas** são de agentes sem ferramentas da E2 | **Sem bloqueio** — comportamento anterior à E2 preservado |
+| Organizações diferentes | Sem bloqueio entre elas (a consulta é restrita à organização, coerente com o isolamento multiempresa) |
+
+"Agente da E2" = versão publicada que contém alguma ferramenta de agendamento, `lead.record_outcome` ou `lead.record_opt_out`. A frase do `PROJECT_STATUS.md` §2 ("campanhas legadas podem discar o mesmo telefone em paralelo") refere-se só ao caso legada × legada.
+
+## 6. Avaliação individual das PRs abertas #150–#155
+
+Todas foram abertas em 11/11/2026, sobre a `main` `0561f39`, antes da E0 e da DEC-073 a DEC-078. As PRs #151–#154 estão empilhadas sobre a #150. A #150 e a #155 têm conflito com a `main` atual. Nenhuma é integrável como está (DEC-073). **O destino de cada uma é decisão do operador;** a coluna "Recomendação" é proposta.
+
+| PR | Conteúdo | Situação diante da arquitetura vigente | Recomendação |
+| :- | :- | :- | :- |
+| **#150** — S2 Twilio outbound | Originação pela Calls API (`twilio-outbound-origination-adapter.ts`, porta `TelephonyOriginationPort`), transporte REST, configuração, mapeamento de resposta, autenticador e normalizador de callbacks de status, simuladores; TwiML `<Dial><Sip>` | O mecanismo SIP (`twilio-dial-sip-twiml.ts`) está **obsoleto** para o piloto (WSS `<Connect><Stream>`). Calls API, transporte, callbacks, mapeamento e reconciliação são **aproveitáveis** na E4 | **Aproveitamento parcial alto:** fechar sem merge e portar, em PR nova do Bloco 2 (E4), o que não é SIP, trocando o TwiML por `<Connect><Stream>` |
+| **#151** — S3 Millis SIP | Registro de chamada SIP na Millis, transporte HTTP, configuração, simulador; `PHASE_8_PROVIDER_CONTRACT_VERIFICATION.md` | Registro SIP **obsoleto** para o piloto. Transporte HTTP e configuração podem servir ao provisionamento do agente (Opção A), conforme o Bloco 1 | **Referência SIP** (DEC-073): fechar sem merge preservando o ramo; reaproveitar transporte/configuração se o Bloco 1 confirmar a Opção A |
+| **#152** — S4 orquestração | Orquestrador de uma tentativa (portão, sessão, *write-ahead* do hash do token, originação, recuperação), *harness* E2E offline Twilio + Millis | Fluxo desenhado para preparar sessão SIP antes da discagem; a E2 adotou reconciliação pós-chamada. Portão, *write-ahead* do token e recuperação são **conceitos úteis** para a E5 | **Referência SIP** (DEC-073): fechar sem merge preservando o ramo; usar como referência de desenho na E5 |
+| **#153** — 008-MVP3 mapeamento | Mapeamento determinístico da versão publicada do Agent Studio para `agent_config` da Millis (prompt, primeira fala, idioma, `session_timeout`), com relatório por campo; ferramentas deliberadamente fora | **Diretamente relevante** para a E4. Precisa de atualização: incluir as ferramentas da E2 (POST, contrato `result`, credencial por tentativa), inatividade e `max_idle` comprovados, e respeitar o requisito de naturalidade | **Aproveitar:** portar para PR nova do Bloco 2 (E4) sobre a `main`, depois do Bloco 1 |
+| **#154** — 008-OF6 preflight | Checklist de prontidão *value-blind* (bloqueios de código, de fornecedor e de operador) e runbook do primeiro teste real | Runbook escrito para SIP/S2–S4; o conceito de *preflight* sem expor valores serve ao **Bloco 1** e ao **Bloco 3** | **Aproveitamento parcial:** adaptar o checklist e o runbook para WSS direto ao preparar o Bloco 1/E6; fechar a PR original sem merge |
+| **#155** — navegação do painel (DEC-053) | Lista única de módulos, motivo real quando falta organização, rótulos honestos ("Ambiente offline · sem discagem real"), acessibilidade | **Continua relevante:** a `main` ainda mostra "Em breve" e "Workspace Demo" em `apps/web/src/shell/`. Independente da telefonia; conflita com a `main` | **Aproveitar:** atualizar sobre a `main` (rebase ou PR nova) dentro da E3, incluindo os módulos novos (revisão, agenda, leads); exige gate Windows antes do merge, como registrado na própria PR |

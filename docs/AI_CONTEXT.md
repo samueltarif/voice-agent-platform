@@ -59,7 +59,7 @@ AI_CONTEXT_HEADER_END
 | 2 — E3 + E4 + E5 | Telas e fila de revisão humana; adaptadores Twilio/Millis e vínculo de sessão; montagem fail-closed, gateway mínimo, worker/agendador, reserva financeira obrigatória |
 | 3 — E6 | Ligação real supervisionada iniciada pela VAP (Gate A) |
 
-Detalhes: `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md`. PRs abertas #150–#155 (era SIP, DEC-052/053): não integradas como estão (DEC-073); destino pendente de decisão do operador.
+Detalhes: `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md`. PRs abertas #150–#155 (era SIP, DEC-052/053): não integradas como estão (DEC-073); avaliação individual no §6 do documento dos blocos; destino pendente de decisão do operador.
 
 ## 5. Invariantes arquiteturais e de governança
 
@@ -102,7 +102,8 @@ Detalhes: `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md`. PRs abertas #150–#155
 
 - `AGENTS.md`, `docs/AI_EXECUTION_RULES.md`, `CLAUDE.md` — regras operacionais.
 - `docs/PROJECT_STATUS.md` — estado vivo; `docs/DECISIONS_LOG.md` — decisões; `docs/AI_WORKLOG.md` — histórico append-only.
-- `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` — organização dos blocos (DEC-078).
+- `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` — organização dos blocos (DEC-078), riscos residuais por bloco (§5) e avaliação das PRs #150–#155 (§6).
+- `docs/research/STRATEGIC_CONTEXT_REVIEW_2026-12-02.md` — relatório de recuperação estratégica de 02/12/2026 (retrato datado).
 - `docs/architecture/E2V_RESEARCH_AND_VALIDATION.md`, `docs/architecture/E2_AGENT_SCHEDULING_PROTOCOL.md`, `docs/architecture/E2_SIMPLIFICATION_PROPOSAL.md` — E2 e evidências da Millis.
 - `docs/research/PHASE_8_FIRST_LIVE_CALL_WSS_AND_SCHEDULING_DECISIONS.md` — E0, lacunas M1–M6, estratégia de credenciais, diagnóstico financeiro.
 - `docs/plans/AGENT_CONVERSATIONAL_NATURALNESS_REQUIREMENT.md` — requisito futuro de naturalidade.
