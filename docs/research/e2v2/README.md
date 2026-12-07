@@ -2,6 +2,8 @@
 
 > **Estado (07/12/2026, 13h44): Bloco 1 EXECUTADO e CONSOLIDADO** (DEC-079). Foram 5 ligações reais supervisionadas e 1 tentativa sem discagem, com US$ 1,34 registrados de US$ 5,00. Critérios de saída essenciais atendidos **com ressalvas**; o encerramento formal depende do operador. Resultado completo: [`E2V2_RESULTS.md`](E2V2_RESULTS.md). Evidência sanitizada: [`evidence/E2V2_EVIDENCE_SANITIZED.json`](evidence/E2V2_EVIDENCE_SANITIZED.json). Bloco 2 e Bloco 3 não autorizados. Knowledge v2 OFF; NUM-0 pendente; DEC-042 preservado.
 >
+> **Ajustes de 07/12/2026, 14h40:** planejamento final do Bloco 2 e do Bloco 3 em `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §8–§11. Procedimento seguro de fixtures em [`experiments/e2v2-telephony/FIXTURES.md`](../../../experiments/e2v2-telephony/FIXTURES.md), validado só com dados sintéticos e **ainda não executado** sobre os relatórios reais.
+>
 > *Estado anterior (07/12/2026, manhã):* preparação offline concluída, ligações não autorizadas.
 >
 > Harness: `experiments/e2v2-telephony/` ([README](../../../experiments/e2v2-telephony/README.md), [roteiro operacional](../../../experiments/e2v2-telephony/RUNBOOK.md)). Esta pasta recebe, depois das ligações, a evidência **redigida e anonimizada** e o documento de resultados.

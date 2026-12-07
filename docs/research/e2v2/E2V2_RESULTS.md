@@ -4,6 +4,8 @@
 > **Escopo desta consolidação:** técnico e documental. Não inicia o Bloco 2, não implementa correções, não faz ligações nem consome créditos, não altera agentes existentes, não faz merge.
 > **Fontes:** `E2V2-Evidencias.zip` do operador (SHA-256 `daea18b6…870d`), consolidação escrita do operador (07/12/2026, 13:44) e leitura dirigida do código da `main`. Evidência sanitizada: [`evidence/E2V2_EVIDENCE_SANITIZED.json`](evidence/E2V2_EVIDENCE_SANITIZED.json). Os relatórios brutos (`raw/`) ficaram só no computador do operador e **não** foram recebidos nem versionados.
 
+> **Ajustes de 07/12/2026, 14h40 (revisão do operador):** redação de correlação e opt-out precisada; organização do Bloco 2, critérios transversais, marcos de naturalidade e gates do Bloco 3 detalhados em `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §8–§11; procedimento seguro de fixtures em `experiments/e2v2-telephony/FIXTURES.md`. A avaliação técnica do operador é favorável à continuidade da arquitetura direta.
+
 Classificação usada: **REAL** = observado nas ligações deste bloco · **DOC** = só documentação do fornecedor · **HIPÓTESE** = inferência ainda não comprovada · **LACUNA** = não observado ou inconclusivo.
 
 ## 1. Execução
@@ -12,7 +14,7 @@ Classificação usada: **REAL** = observado nas ligações deste bloco · **DOC*
 | :- | :- | :- | :- | :- | -: |
 | **L1** | Prospecção Qualitec (Camila), fluxo completo | Voz "Ana"; operador encerrou em 27 s; 3 mensagens; nenhuma ferramenta | `completed`, 27 s | `user-ended` | US$ 0,10 |
 | **L5** (contingência) | Persona da L1 | Voz "Diego"; 201 s; coleta parcial (1 envio); sem horários | `completed`, 201 s | `user-ended` | US$ 0,57 |
-| **L2** | Opt-out + encerramento pelo agente + 1ª entrega do relatório com 500 | Consulta de horários e **pedido de agendamento** (opção 1); **opt-out não exercitado**; encerramento pelo usuário | `completed`, 126 s | `user-ended` | US$ 0,41 |
+| **L2** | Opt-out + encerramento pelo agente + 1ª entrega do relatório com 500 | Consulta de horários e **pedido de agendamento** (opção 1); **nenhum opt-out registrado** (não confirmado se o pedido foi feito); encerramento pelo usuário | `completed`, 126 s | `user-ended` | US$ 0,41 |
 | **L3** | Falha técnica, interrupção, silêncio, relatório lento | Consulta com `TECHNICAL_ERROR`, nova consulta com oferta; encerramento por silêncio | `completed`, 69 s | `timeout` | US$ 0,26 |
 | **L4a** | Não atendida | Erro TLS (`SELF_SIGNED_CERT_IN_CHAIN`) na origem antes da discagem; agente criado e excluído; sem `CallSid` | — | — | US$ 0,00 |
 | **L4b** | Não atendida | Não atendida | `no-answer`, 0 s | sem relatório | US$ 0,00 |
@@ -47,8 +49,8 @@ Limpeza: 6/6 agentes temporários excluídos (HTTP 200); credenciais de todas as
 | :-: | :- | :- | :- | :- |
 | C1 | Relatório pós-chamada pelo canal telefônico | 4/4 ligações atendidas com relatório; chaves de topo iguais nas 4; nenhuma chave desconhecida | **REAL** | Recuperação alternativa (`GET /call-logs`) só exercitada na L4b, não atendida: HTTP 200 e zero sessões. **Recuperação de relatório de ligação atendida: LACUNA** |
 | C2 | Entrega: reentrega e duplicidade | L2: 1ª entrega com HTTP 500, nenhuma reentrega em 420,9 s. L3: resposta lenta (35 s), nenhuma reentrega em 420,9 s. Sem duplicidade | **REAL** (janela observada) / reentrega **LACUNA** | Não se conclui que a Millis nunca reenvia. Requisitos: recuperação independente, processamento durável, idempotência, reconciliação e revisão humana quando faltar evidência |
-| C3 | Estados de encerramento | Millis: `user-ended` (L1, L5, L2) e `timeout` (L3). Twilio: `initiated`, `ringing`, `in-progress`, `completed`, `no-answer`, todos com assinatura válida e `CallSid` conferido | **REAL** (estados citados) | `agent-ended` **não observado** (L2 não chegou ao opt-out). Demais estados: só **DOC** |
-| C4 | Correlação tentativa ↔ sessão | L1 por `agent_id`, sem ferramentas e portanto sem sessão vinculada. L5, L2 e L3 por `session_id` e `agent_id`. Token concordante nas 4. CallSid persistido pela VAP a partir da criação e conferido nos status da Twilio | **REAL** (via agente temporário + sessão + token + CallSid persistido) | Relatórios sem `CallSid`, com `call_id` vazio, `metadata` vazio e `carrier_call_log` nulo; os `<Parameter>` do `<Stream>` não apareceram. **Correlação direta Twilio ↔ Millis: LACUNA.** O `agent_id` do agente exclusivo foi a única âncora quando não houve ferramenta (L1). `extra_prompt_webhook` (só L1): nenhuma chamada autenticada recebida (registro do laboratório não enviado) |
+| C3 | Estados de encerramento | Millis: `user-ended` (L1, L5, L2) e `timeout` (L3). Twilio: `initiated`, `ringing`, `in-progress`, `completed`, `no-answer`, todos com assinatura válida e `CallSid` conferido | **REAL** (estados citados) | `agent-ended` **não observado** (nenhum opt-out registrado na L2; o encerramento foi `user-ended`). Demais estados: só **DOC** |
+| C4 | Correlação tentativa ↔ sessão | L1 por `agent_id`, sem ferramentas e portanto sem sessão vinculada. L5, L2 e L3 por `session_id` e `agent_id`. Token concordante nas 4. CallSid persistido pela VAP a partir da criação e conferido nos status da Twilio | **REAL** (via agente temporário + sessão + token + CallSid persistido) | Relatórios sem `CallSid`, com `call_id` vazio, `metadata` vazio e `carrier_call_log` nulo; os `<Parameter>` do `<Stream>` não apareceram. **Correlação direta Twilio ↔ Millis: não observada nas amostras (LACUNA)**; isso não prova que ela não exista. O `agent_id` do agente exclusivo foi a única âncora quando não houve ferramenta (L1). `extra_prompt_webhook` (só L1): nenhuma chamada autenticada recebida (registro do laboratório não enviado) |
 | C5 | Agente temporário | 6/6 criados (HTTP 200) e excluídos (HTTP 200), inclusive L4a; L4a/L4b sem custo da Millis | **REAL** | Latência de criação não medida; limites de quantidade não testados |
 | C6 | Ferramentas autenticadas por tentativa | 5 chamadas reais admitidas (L5 coleta; L2 consulta e pedido; L3 2 consultas), com credencial da tentativa no cabeçalho e sessão vinculada; 0 recusas | **REAL** (caminho positivo) | Recusas (credencial inválida, cruzamento, ambiguidade) só validadas no harness offline: **não** observadas em telefonia |
 | C7 | Autenticação do relatório | Query válida nas 4. **Cabeçalho configurado só na L1** (`session_data_webhook` objeto) e recebido válido. L5, L2 e L3 usaram a variante texto, sem cabeçalho: "ausente" era o **esperado** | Query **REAL** (4/4) · Cabeçalho **REAL** (1/1 configurado) | Correção à leitura "cabeçalho inconsistente": o cabeçalho chegou em todas as ligações em que foi configurado, mas a amostra é 1. Não declarar suporte garantido nem ausência. Manter token por tentativa e proteções de correlação |
@@ -101,7 +103,7 @@ Validação supervisionada exigida antes de operação comercial (Bloco 3).
 | Critério | Avaliação |
 | :- | :- |
 | (a) exigência regulatória ou contratual de transcrição em tempo real ou prova de reprodução | Nenhuma identificada — **não acionado** |
-| (b) opt-out falado não registrado, ou reserva sem aceite | Nenhuma reserva confirmada; opt-out não exercitado — **não acionado, inconclusivo** |
+| (b) opt-out falado não registrado, ou reserva sem aceite | Nenhuma reserva confirmada; nenhum opt-out registrado e não confirmado se foi pedido — **não acionado, inconclusivo** |
 | (c) relatório ausente ou atrasado > 1%, ou sem conteúdo suficiente | Ausência e atraso: 4/4 em ≤ 3 s — **não acionado (n = 4)**. Conteúdo: 3/4 com ordem `UNKNOWN` (`FUNCTION_CALLS_MISMATCH`) — **inconclusivo até a investigação** |
 | (d) taxa de revisão humana inviável | 1/1 intenção foi para revisão (ordem) — **inconclusivo** |
 
@@ -111,7 +113,7 @@ Validação supervisionada exigida antes de operação comercial (Bloco 3).
 
 | Critério | Situação |
 | :- | :- |
-| C1, C4, C5 e C6 REAL, ou lacuna com caminho fail-closed aceito pelo operador | C1, C5 e C6 **REAL**. C4 **REAL** pelo caminho agente exclusivo + sessão + token + CallSid persistido; a correlação direta Twilio ↔ Millis é **LACUNA**, com caminho fail-closed proposto (aceite do operador pendente) |
+| C1, C4, C5 e C6 REAL, ou lacuna com caminho fail-closed aceito pelo operador | C1, C5 e C6 **REAL**. C4 **REAL** pelo caminho agente exclusivo + sessão + token + CallSid persistido; a correlação direta Twilio ↔ Millis **não foi observada nas amostras** (LACUNA), com caminho fail-closed proposto (aceite do operador pendente) |
 | Relatório em todas as ligações atendidas; formato compatível ou divergências listadas | **Atendido** (4/4). Divergências listadas: `FUNCTION_CALLS_MISMATCH` e mapeamento de fim |
 | Correlação só no servidor | **Atendido** |
 | Credencial por tentativa funcionando | **Atendido** no caminho positivo; recusas só offline |
@@ -138,9 +140,9 @@ Validação supervisionada exigida antes de operação comercial (Bloco 3).
    - recuperação independente (consulta ao histórico por agente ou sessão) com processamento durável, idempotência por digest e reconciliação;
    - ausência ou dúvida ⇒ revisão humana;
    - fixtures anonimizadas representativas dos 4 relatórios reais.
-2. **Correlação (E4):** agente temporário exclusivo por tentativa como âncora obrigatória enquanto não houver identificador Twilio no relatório; `agent_id` e `CallSid` persistidos na tentativa; token por tentativa; vínculo de sessão.
+2. **Correlação (E4):** agente temporário exclusivo por tentativa como âncora obrigatória enquanto nenhum identificador da Twilio for observado no relatório; `agent_id` e `CallSid` persistidos na tentativa; token por tentativa; vínculo de sessão.
 3. **Profundidade (E4):** estrutura não inspecionada ⇒ INCOMPLETO. Conteúdo relevante não inspecionado bloqueia agendamento automático e novas discagens enquanto houver revisão pendente, **preservando opt-out inequívoco**.
-4. **Opt-out:** garantias da E2 inalteradas; validação supervisionada em telefonia no Bloco 3.
+4. **Opt-out:** garantias da E2 inalteradas; o pedido parte do interlocutor, a abordagem comercial é interrompida enquanto se esclarece um possível pedido, e o registro não depende do estado de encerramento; validação supervisionada em telefonia no Bloco 3 (validações complementares).
 5. **Confirmação de agenda:**
    - separar a representação técnica do horário (data absoluta, fuso, revisão da oferta e opção, no backend) da fala conversacional (ex.: "Então, podemos marcar para quarta-feira, às dez da manhã?");
    - manter confirmação inequívoca e determinística, inclusive com datas ambíguas;
@@ -188,4 +190,5 @@ Validação supervisionada exigida antes de operação comercial (Bloco 3).
 2. Aceite do caminho de correlação do §8.2 (o agente exclusivo por tentativa passa de provisório a obrigatório enquanto durar a lacuna).
 3. Formato conversacional da confirmação de agenda (§8.5) e tratamento das despedidas depois do pedido.
 4. Escopo da coleta de dados de qualificação no produto (§8.7).
-5. Autorização do Bloco 2, na organização proposta em `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §8.
+5. Barreira de discagem concorrente universal na mesma organização, inclusive legada × legada.
+6. Autorização do Bloco 2, na organização proposta em `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §8.

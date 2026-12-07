@@ -95,6 +95,7 @@ Detalhes: `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md`. PRs #150–#155 (era SI
 
 ## 9. Próximo passo permitido
 
+- Planejamento final do Bloco 2 (quatro marcos, critérios transversais) e do Bloco 3 (Gate A, validações complementares, Gate B): `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §8–§11. Anonimizador de fixtures: `experiments/e2v2-telephony/FIXTURES.md`.
 - `NEXT_ALLOWED_STEP = HUMAN_DECISION_REQUIRED`: encerramento formal do Bloco 1; decisões de entrada do Bloco 2 (correlação por agente exclusivo, confirmação de agenda conversacional, escopo da coleta de dados, fixtures); autorização do Bloco 2; NUM-0 antes do Bloco 3.
 - Sem autorização: nenhum código, ligação, gasto, merge, migration em banco existente, endpoint público ou configuração de fornecedor.
 

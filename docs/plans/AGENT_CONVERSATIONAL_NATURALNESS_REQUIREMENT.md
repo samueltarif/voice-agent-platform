@@ -96,3 +96,15 @@ As causas (TTS, LLM, prompt, telefonia a 8 kHz, STT) **não** foram isoladas. N�
 | Compatibilidade e custo por provedor | Custo observado: Millis US$ 0,077–0,101 por minuto conectado (vozes testadas); **a validar** por voz e modelo |
 
 **Fala da confirmação de agenda:** separar a representação técnica (data absoluta, fuso, revisão da oferta, opção, sempre no backend) da fala, que deve ser objetiva (ex.: "Então, podemos marcar para quarta-feira, às dez da manhã?"), sem ler ano, minutos redundantes, identificador de fuso ou GMT. A confirmação continua inequívoca e determinística, inclusive com ambiguidade de datas, sem flexibilizar a correspondência. Como isso altera o texto da pergunta canônica (DEC-077), **exige decisão do operador**.
+
+## 7. Marcos de entrega (ajuste de 07/12/2026, 14h40)
+
+Nenhum requisito fica sem marco, e nenhum parâmetro não comprovado é exposto como funcionalidade garantida.
+
+| Marco | O que entra |
+| :- | :- |
+| **Bloco 2** (B2-4, sem implementação autorizada ainda) | Só controles **comprovados**: escolha de voz (sem prévia), primeira fala, interrupção, aviso de inatividade e `max_idle`, duração máxima como limite de segurança. Atraso de resposta e preenchimento de espera só como configuração **experimental oculta** ao cliente |
+| **Bloco 3** (validações complementares, cada rodada autorizada e orçada) | Validação do efeito de atraso de resposta, preenchimento de espera, `voice.settings` e `vad_threshold`; avaliação comparativa de vozes e perfis com critérios definidos antes; investigação de entonação, volume e pronúncia (voz, modelo de TTS, texto gerado); efeito da interrupção em telefonia |
+| **Antes do piloto comercial (Gate B)** | Perfis Calmo/Natural/Dinâmico definidos a partir das medições e expostos; voz padrão aprovada pelo operador; critério de aceitação da naturalidade; prévia de voz e custo por provedor exibidos antes do uso; somente parâmetros comprovados visíveis ao cliente |
+
+Referência cruzada: `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §8.6.

@@ -1,8 +1,10 @@
 # E2-V2 — harness de validação telefônica (Bloco 1, DEC-078)
 
+> ⚠️ **Aviso:** este harness é **experimental** e fica **fora da execução normal da plataforma**: não faz parte do workspace pnpm, do CI nem dos gates de aplicação, e nada da VAP em produção depende dele. **Quando armado** (`E2V2_ARMED=SIM` + frase de confirmação + orçamento liberado), ele **cria agentes na Millis e faz ligações PAGAS pela Twilio**. Só use com autorização expressa e orçamento aprovado. As fixtures (`FIXTURES.md`) são geradas apenas localmente, sem rede.
+
 Harness **isolado** (fora do workspace pnpm, sem dependências) para comprovar, com o mínimo de ligações supervisionadas, os contratos da conexão direta **Twilio `<Connect><Stream>` → Millis `twilio_inbound`** de que o Bloco 2 depende. Reaproveita o protótipo da E2-V (`exp/e2v-millis-native`: redação, registro de requisições, desenho do webhook) e não importa nada da VAP em tempo de execução (a VAP só é usada na **análise offline**).
 
-> **Estado:** preparação offline autorizada em 07/12/2026. **Nenhuma ligação, crédito ou recurso de fornecedor foi usado.** Executar ligações exige autorização expressa (roteiro em [`RUNBOOK.md`](RUNBOOK.md)).
+> **Estado:** preparado em 07/12/2026 e usado nas ligações supervisionadas do Bloco 1 no mesmo dia (resultados em `docs/research/e2v2/E2V2_RESULTS.md`). Novas ligações exigem autorização expressa e orçamento (roteiro em [`RUNBOOK.md`](RUNBOOK.md)). Fixtures anonimizadas: [`FIXTURES.md`](FIXTURES.md).
 
 ## Capacidades (proposta do Bloco 1)
 
@@ -33,8 +35,8 @@ Harness **isolado** (fora do workspace pnpm, sem dependências) para comprovar, 
 ## Comandos (sem custo)
 
 ```bash
-npm test            # 52 testes do harness (sem rede)
-npm run test:vap    # 9 testes de paridade com o código da VAP (requer pnpm install na raiz)
+npm test            # 60 testes do harness (sem rede), inclusive o anonimizador com dados sintéticos adversariais
+npm run test:vap    # 13 testes de paridade com o código da VAP, inclusive das fixtures (requer pnpm install na raiz)
 npm run rehearse    # ensaio a seco de ponta a ponta em portas locais
 node tools/plan.mjs L1
 ```

@@ -415,6 +415,14 @@ Componentes de campanha e billing existem no código, mas a operação comercial
 2. ~~Revisar a **B2b** (DEC-069)~~ — **integrada em 18/11/2026** (#170, merge `4806def`; DEC-069 e DEC-070). ~~B2a~~ integrada em 18/11/2026 (#172, `8118a91`; DEC-071) e ~~B2c~~ integrada em 23/11/2026 (#173, `ccfa46f`; DEC-072). **B2d, B2e e B3 não estão autorizadas.** Só depois delas, e das pendências de ativação da §4, se discute ativar a `v2` em agentes, com nova autorização.
 3. Planejar a **I1** e fazer I2/I3 **somente leitura**.
 
+> **Ajustes de planejamento (07/12/2026, 14h40):** a avaliação técnica do operador é favorável à continuidade da arquitetura direta Twilio + Millis. O documento dos blocos ganhou:
+> - Bloco 2 em quatro marcos (B2-0+B2-1, B2-2+B2-3, B2-4+B2-5, B2-6+B2-7), com critérios de aceitação, testes e critérios transversais (persistência antes da originação, `OUTCOME_UNKNOWN` sem rediscagem automática, agentes órfãos, recuperação antes da exclusão, reserva e limites, kill switch, barreira concorrente universal a decidir, redação de tokens, tela de ligação supervisionada, preflight do Bloco 3);
+> - configuração comercial por agente e marcos de naturalidade;
+> - Bloco 3 em Gate A, validações complementares e Gate B, cada rodada com autorização e orçamento próprios;
+> - integração da branch por PR única (§8–§11).
+>
+> Anonimizador de fixtures preparado e validado só com dados sintéticos (`experiments/e2v2-telephony/FIXTURES.md`); **não executado** sobre relatórios reais.
+>
 > **Próximo passo (07/12/2026, 13h44 — consolidação do Bloco 1, DEC-079):** o Bloco 1 foi **executado** e consolidado; o Bloco 2 **não está autorizado**. Pendências de decisão do operador:
 > 1. encerramento formal do Bloco 1, com as ressalvas;
 > 2. decisões de entrada do Bloco 2 (correlação por agente exclusivo como obrigatória; formato conversacional da confirmação de agenda, que altera o texto canônico da DEC-077; escopo da coleta de dados; fixtures dos relatórios reais);
