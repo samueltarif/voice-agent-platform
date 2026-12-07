@@ -8,7 +8,7 @@ CONTEXT_BASE_MAIN_SHA: d319904e044ca0ca3620c48c3dd34ead0cf3003a
 CURRENT_PHASE: Phase 8 — pós-E2 (organização em três blocos, DEC-078)
 CURRENT_SLICE: Consolidação documental da DEC-078 (Bloco 1 E2-V2; Bloco 2 E3+E4+E5; Bloco 3 E6); execução de nenhum bloco autorizada
 CONTEXT_UPDATE_BRANCH: docs/reorganizacao-blocos-e2v2-e6
-CONTEXT_UPDATE_PR: PENDING
+CONTEXT_UPDATE_PR: 186
 LAST_MERGED_PR_AT_REFRESH: 185
 LAST_MERGE_SHA_AT_REFRESH: d319904e044ca0ca3620c48c3dd34ead0cf3003a
 LAST_TESTED_CODE_SHA: 1d05b0f2cdb5239ba8df31824f1dd2846b0af72d
