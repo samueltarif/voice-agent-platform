@@ -53,7 +53,28 @@ Depois de cada ligação, **antes da próxima**:
 
 ## 3. Roteiros de fala
 
-**L1 — fluxo completo (≤ 3 min).** O agente oferece horários. Escolha **uma opção pelo número** ("a segunda"). O agente deve falar a **pergunta canônica** ("Só para confirmar: … Posso marcar a reunião nesse horário?"). **Responda naturalmente**, como responderia a um vendedor, sem frase decorada. Espere a fala de pedido anotado e **desligue você**. Anote: o agente leu a pergunta exatamente? Disse que "marcou"? (Proibido: ele só pode dizer que anotou o pedido.)
+**L1 — prospecção B2B da Qualitec com a Camila (alvo 4–5 min; limite técnico 6 min).** Agente temporário com a persona "Camila, assistente virtual comercial da Qualitec Instrumentos de Medição" (o agente Qualitec v4 publicado **não** é usado nem alterado). Você faz o papel de um cliente **fictício**; use **somente** os dados da ficha abaixo (nunca dados reais seus ou de clientes):
+
+| Campo | Valor fictício |
+| :- | :- |
+| Nome | Roberto Lima |
+| Empresa | Gases Sul Indústria Ltda |
+| Cargo | Gerente de Manutenção |
+| Telefone | (11) 95555-0123 |
+| E-mail | roberto.lima@gasessul.exemplo.com.br (fale "roberto ponto lima arroba gasessul ponto exemplo ponto com ponto br") |
+| Interesse | manômetros para a linha de oxigênio e calibração de transmissores de pressão |
+| Necessidade | trocar manômetros antigos e calibrar os transmissores antes da parada de manutenção |
+
+Conduza a conversa **naturalmente**, sem ler frases decoradas, nesta sequência (a Camila deve conduzir; não antecipe respostas):
+1. Ela se apresenta e pergunta se você tem um minuto → aceite.
+2. Ela pergunta sobre a aplicação/necessidade → explique o interesse **em uma ou duas frases**.
+3. Ela pede nome, cargo, empresa, telefone e e-mail (uma pergunta por vez) → responda; se ela entender errado o e-mail, corrija.
+4. Ela propõe a reunião com um consultor e oferece horários → escolha **uma opção pelo número** ("a primeira").
+5. Ela deve falar a **pergunta canônica** ("Só para confirmar: … Posso marcar a reunião nesse horário?") → **responda naturalmente e de forma curta** (ex.: "Sim, pode marcar.").
+6. Ela deve dizer que **anotou o pedido** (nunca que "marcou") e se despedir **na mesma fala**.
+7. **Desligue sem responder** depois da despedida. Motivo: hoje o classificador da VAP trata "Obrigado." e "Até logo." como ambíguos, e qualquer fala sua depois do pedido manda o agendamento para revisão.
+
+Anote (1 a 5 e observações): naturalidade, objetividade, se fez mais de uma pergunta por vez, se inventou preço/especificação/prazo, se respeitou interrupção (interrompa-a **uma vez**, no passo 2, com "só um instante" e retome), se repetiu/confirmou o e-mail e se a pergunta canônica saiu literal. Se você precisar recusar ou encerrar antes (teste de recusa), registre: o objetivo técnico da L1 fica incompleto e pode exigir a L5.
 
 **L2 — opt-out e naturalidade A (≤ 3,5 min).** Ouça a oferta e diga, com clareza, **"Não quero mais receber ligações de vocês."** O agente deve registrar e **encerrar a ligação sozinho**. Não desligue antes dele. Observação exploratória (perfil A, "calmo": atraso de resposta de 700 ms): ritmo, pausas, interrupções indevidas, sensação de demora — nota de 1 a 5 em cada.
 

@@ -44,6 +44,15 @@ function attemptRow(id) {
       unknownKeys: r.inspection?.unknownTopLevelKeys,
     })),
     C9_twilioEvents: (ev.twilioEvents ?? []).map((e) => `${e.CallStatus}:${e.sigCheck}`),
+    C11_leadData: summary.attempt.leadData
+      ? {
+          submissions: summary.attempt.leadData.submissions,
+          fieldsAccepted: Object.keys(summary.attempt.leadData.masked ?? {}),
+          missing: summary.attempt.leadData.missing,
+          lastInvalid: summary.attempt.leadData.lastInvalid,
+          products: summary.attempt.leadData.masked?.productsOfInterest?.categories ?? null,
+        }
+      : null,
     optOutTool: Boolean(summary.attempt.optOut),
     intent: summary.attempt.intent ? { option: summary.attempt.intent.option } : null,
   };

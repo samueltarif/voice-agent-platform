@@ -1,6 +1,7 @@
 /**
  * E2-V2 — definição dos experimentos (proposta aprovada para preparação em
- * 07/12/2026). Cada ligação cobre várias capacidades (C1–C10). Nada aqui
+ * 07/12/2026). Cada ligação cobre várias capacidades (C1–C11; C11 = coleta
+ * estruturada de dados de qualificação, só na persona Qualitec). Nada aqui
  * disca: `tools/run.mjs` só executa com o portão de armamento (`guard.mjs`).
  *
  * Duração e custo são limitados estruturalmente: `timeLimitSeconds` vai para
@@ -31,11 +32,12 @@ const base = {
   timeLimitSeconds: 240,
   reserveUsd: 1.5,
   maxIdleSeconds: 20,
-  inactivityIdleSeconds: 8,
   agentTerminateCall: false,
   extraPromptWebhook: false,
   reportWebhookShape: 'string',
   naturalness: 'BASE',
+  persona: 'GENERIC',
+  inactivityIdleSeconds: 8,
   toolScenario: { findSlots: ['OFFERED'], requestBooking: 'PENDING', optOut: 'RECORDED' },
   reportReplies: ['OK'],
 };
@@ -44,8 +46,12 @@ export const EXPERIMENTS = Object.freeze({
   L1: {
     ...base,
     id: 'L1',
-    title: 'Fluxo completo com agente temporário',
-    capabilities: ['C1', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8'],
+    title: 'Prospecção B2B Qualitec (Camila) com agente temporário — fluxo completo',
+    capabilities: ['C1', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C11'],
+    persona: 'QUALITEC_CAMILA',
+    timeLimitSeconds: 360,
+    maxIdleSeconds: 25,
+    inactivityIdleSeconds: 10,
     extraPromptWebhook: true,
     reportWebhookShape: 'object',
     expectedEnd: 'user-ended (operador desliga)',
@@ -88,7 +94,11 @@ export const EXPERIMENTS = Object.freeze({
   L5: {
     ...base,
     id: 'L5',
-    title: 'CONTINGÊNCIA — repetição dirigida da capacidade inconclusiva',
+    title: 'CONTINGÊNCIA — repetição dirigida da capacidade inconclusiva (persona da L1)',
+    persona: 'QUALITEC_CAMILA',
+    timeLimitSeconds: 360,
+    maxIdleSeconds: 25,
+    inactivityIdleSeconds: 10,
     capabilities: ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7'],
     contingencyOnly: true,
     expectedEnd: 'conforme a capacidade a repetir (definida antes, por escrito)',

@@ -20,7 +20,7 @@ import {
   singleQuery,
   sleep,
 } from './http.mjs';
-import { TOOL_HANDLERS, toolArgs } from './tool-responses.mjs';
+import { LEAD_DATA_FULL, TOOL_HANDLERS, argsEvidence, toolArgs } from './tool-responses.mjs';
 
 const REFUSAL_STATUS = {
   UNKNOWN_CREDENTIAL: 401,
@@ -55,10 +55,17 @@ async function handleTool(req, res, lab, name) {
   }
   const attempt = lab.registry.attempts.get(admission.attemptId);
   const response = handler(attempt, args);
+  if (attempt[LEAD_DATA_FULL]) {
+    lab.saveRaw(
+      attempt.attemptId,
+      'lead-data.json',
+      JSON.stringify(attempt[LEAD_DATA_FULL], null, 2),
+    );
+  }
   lab.add(attempt.attemptId, 'toolCalls', {
     tool: name,
     sessionId,
-    args,
+    args: argsEvidence(name, args),
     metadataKeys,
     bodyJson: parsed.ok,
     response,

@@ -18,8 +18,9 @@ test('L1: ferramentas POST com credencial da tentativa, relatório objeto, promp
   assert.match(name, /^E2V2-TESTE-L1-11111111$/);
   assert.deepEqual(
     config.tools.map((t) => t.name),
-    Object.keys(TOOL_NAMES),
+    ['vap_record_lead_data', 'vap_find_slots', 'vap_request_booking', 'vap_record_opt_out'],
   );
+  assert.deepEqual(Object.keys(TOOL_NAMES).sort(), config.tools.map((t) => t.name).sort());
   for (const tool of config.tools) {
     assert.equal(tool.method, 'POST');
     assert.deepEqual(tool.header, { [TOOL_CREDENTIAL_HEADER]: ctx.secrets.tool });
@@ -39,6 +40,47 @@ test('L1: ferramentas POST com credencial da tentativa, relatório objeto, promp
   assert.equal(config.flow.response_delay, undefined);
   assert.equal(config.language, 'pt-BR');
   assert.match(config.prompt, /confirmationQuestion dessa opção exatamente/);
+});
+
+test('L1 Qualitec: Camila se apresenta, uma pergunta por vez, dados antes dos horários', () => {
+  const { config } = buildAgentCreateBody(EXPERIMENTS.L1, ctx);
+  assert.match(
+    config.first_message,
+    /^Olá, aqui é a Camila, assistente virtual da Qualitec Instrumentos de Medição\./,
+  );
+  assert.match(config.first_message, /minutinho para conversarmos\?$/);
+  for (const rule of [
+    /UMA pergunta por vez/,
+    /não invente preços, especificações, prazos nem estoque/,
+    /se recusar a conversa .* encerre com educação, sem insistir/,
+    /se a pessoa interromper, pare e escute/,
+    /criogenia, gases\s+industriais, óleo e gás, açúcar e álcool, energia/,
+    /nada é gravado em CRM e nenhuma reunião real é marcada/,
+  ]) {
+    assert.match(config.prompt, rule);
+  }
+  const order = ['vap_record_lead_data com', 'Proponha uma reunião', 'numa ÚNICA fala'];
+  const positions = order.map((text) => config.prompt.indexOf(text));
+  assert.ok(
+    positions.every((p, i) => p > 0 && (i === 0 || p > positions[i - 1])),
+    'ordem do roteiro',
+  );
+  const leadTool = config.tools[0];
+  assert.deepEqual(
+    leadTool.params.map((p) => p.name),
+    ['name', 'company', 'role', 'phone', 'email', 'productsOfInterest', 'need'],
+  );
+  assert.ok(leadTool.params.every((p) => p.type === 'string' && p.required === false));
+  assert.equal(config.session_timeout.max_duration, 360);
+  assert.equal(config.flow.inactivity_handling.idle_time, 10);
+});
+
+test('L2, L3 e L4 continuam com o agente genérico de 3 ferramentas (objetivos inalterados)', () => {
+  for (const exp of [EXPERIMENTS.L2, EXPERIMENTS.L3, EXPERIMENTS.L4]) {
+    const { config } = buildAgentCreateBody(exp, ctx);
+    assert.equal(config.tools.length, 3, exp.id);
+    assert.doesNotMatch(config.prompt, /Qualitec/, exp.id);
+  }
 });
 
 test('L2: encerramento pelo agente e perfil A; fallback remove só o perfil', () => {

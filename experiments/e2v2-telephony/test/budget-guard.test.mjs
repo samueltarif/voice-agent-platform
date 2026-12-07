@@ -7,6 +7,7 @@ import {
   markPending,
   recordCost,
   spentUsd,
+  worstCaseUsd,
 } from '../src/budget.mjs';
 import { EXPERIMENTS } from '../src/experiments.mjs';
 import { assertArmed, confirmationPhrase, maskPhone } from '../src/guard.mjs';
@@ -97,4 +98,21 @@ test('portão: todas as condições juntas', () => {
     assert.equal(assertArmed({ ...ok, ...bad }).kind, 'REFUSED');
   }
   assert.equal(maskPhone('+5511999990000').includes('99999'), false);
+});
+
+test('pior caso pela duração máxima cabe na reserva de cada ligação (L1 com 6 min)', () => {
+  assert.equal(EXPERIMENTS.L1.timeLimitSeconds, 360);
+  assert.equal(worstCaseUsd(EXPERIMENTS.L1), 1.2);
+  for (const exp of Object.values(EXPERIMENTS)) {
+    assert.ok(
+      worstCaseUsd(exp) <= exp.reserveUsd,
+      `${exp.id}: ${worstCaseUsd(exp)} > ${exp.reserveUsd}`,
+    );
+    assert.ok(exp.reserveUsd <= BUDGET.perCallCapUsd, exp.id);
+  }
+  const planned = ['L1', 'L2', 'L3', 'L4'].reduce(
+    (sum, id) => sum + worstCaseUsd(EXPERIMENTS[id]),
+    0,
+  );
+  assert.ok(planned <= BUDGET.stopAtUsd, `L1–L4 no pior caso: ${planned}`);
 });

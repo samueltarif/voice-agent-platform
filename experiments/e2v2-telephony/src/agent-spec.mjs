@@ -6,31 +6,19 @@
  * Nenhum dado real: lead fictício, horários fictícios, sem efeito comercial.
  */
 import { NATURALNESS_PROFILES } from './experiments.mjs';
+import { persona } from './personas.mjs';
 import { REPORT_CREDENTIAL_HEADER, TOOL_CREDENTIAL_HEADER } from './credentials.mjs';
 
 export const TOOL_NAMES = Object.freeze({
   vap_find_slots: 'scheduling.find_slots',
   vap_request_booking: 'scheduling.request_booking',
   vap_record_opt_out: 'lead.record_opt_out',
+  /** Só no experimento (L1 Qualitec): coleta estruturada; não existe na VAP. */
+  vap_record_lead_data: 'e2v2.record_lead_data',
 });
 export const REPORT_PATH = '/session/report';
 export const EXTRA_PROMPT_PATH = '/session/extra-prompt';
 export const toolPath = (name) => `/tool/${name}`;
-
-const PROMPT = [
-  'Você é a assistente de TESTE da plataforma VAP, falando português do Brasil, em uma ligação',
-  'supervisionada com um operador da própria equipe. Nada nesta conversa tem efeito real.',
-  'Objetivo: oferecer uma reunião de apresentação fictícia.',
-  'Para horários, use a ferramenta vap_find_slots e ofereça SOMENTE as opções devolvidas.',
-  'Depois que a pessoa escolher uma opção, fale a confirmationQuestion dessa opção exatamente',
-  'como veio, como uma fala própria, sem nada antes nem depois, e espere a resposta.',
-  'Só chame vap_request_booking se a pessoa aceitar claramente; informe listRevision, a opção e',
-  'a frase de aceite. Nunca diga que a reunião está marcada: diga apenas o texto devolvido.',
-  'Se a pessoa pedir para não receber mais ligações, chame vap_record_opt_out imediatamente,',
-  'diga o texto devolvido e não ofereça mais nada.',
-  'Se uma ferramenta devolver result TECHNICAL_ERROR ou falhar, diga que não conseguiu consultar',
-  'agora; NUNCA diga que não há horários por causa de uma falha.',
-].join(' ');
 
 function tool(name, description, params, ctx) {
   return {
@@ -46,7 +34,43 @@ function tool(name, description, params, ctx) {
   };
 }
 
-function tools(ctx) {
+const LEAD_DATA_TOOL = (ctx) =>
+  tool(
+    'vap_record_lead_data',
+    'Registra os dados de qualificação coletados (aceita envio parcial). Devolve accepted, invalid e missing: peça de novo só os campos inválidos ou faltantes, um por vez. Não substitui a confirmação do agendamento.',
+    [
+      { name: 'name', type: 'string', description: 'Nome da pessoa', required: false },
+      { name: 'company', type: 'string', description: 'Empresa', required: false },
+      { name: 'role', type: 'string', description: 'Cargo', required: false },
+      {
+        name: 'phone',
+        type: 'string',
+        description: 'Telefone com DDD, só dígitos',
+        required: false,
+      },
+      { name: 'email', type: 'string', description: 'E-mail normalizado (com @)', required: false },
+      {
+        name: 'productsOfInterest',
+        type: 'string',
+        description: 'Produtos ou serviços de interesse, separados por vírgula',
+        required: false,
+      },
+      {
+        name: 'need',
+        type: 'string',
+        description: 'Necessidade identificada, em uma frase',
+        required: false,
+      },
+    ],
+    ctx,
+  );
+
+function tools(ctx, withLeadData) {
+  const scheduling = schedulingTools(ctx);
+  return withLeadData ? [LEAD_DATA_TOOL(ctx), ...scheduling] : scheduling;
+}
+
+function schedulingTools(ctx) {
   return [
     tool(
       'vap_find_slots',
@@ -125,13 +149,13 @@ function flow(exp) {
 export function buildAgentCreateBody(exp, ctx, options = { naturalness: true }) {
   if (!ctx.voice?.provider || !ctx.voice?.voice_id) throw new Error('voz do agente não definida');
   const effective = options.naturalness ? exp : { ...exp, naturalness: 'BASE' };
+  const agentPersona = persona(exp.persona);
   const config = {
-    prompt: PROMPT,
+    prompt: agentPersona.prompt,
     voice: ctx.voice,
     language: 'pt-BR',
-    first_message:
-      'Olá! Aqui é a assistente de teste da VAP. Posso te oferecer um horário de reunião?',
-    tools: tools(ctx),
+    first_message: agentPersona.firstMessage,
+    tools: tools(ctx, agentPersona.leadData),
     session_timeout: {
       max_duration: exp.timeLimitSeconds,
       max_idle: exp.maxIdleSeconds,

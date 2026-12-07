@@ -16,6 +16,23 @@ import { dirname } from 'node:path';
 
 export const BUDGET = Object.freeze({ totalUsd: 5, stopAtUsd: 4, perCallCapUsd: 1.5 });
 
+/**
+ * Taxas de PLANEJAMENTO (não fatura), com folga sobre o observado: E0 =
+ * Twilio US$ 0,1414 por 64 s (cobrança por minuto arredondado ⇒ ~US$ 0,07/min)
+ * e Millis US$ 0,0699 por 64 s; E2-V até US$ 0,30 por 96 s com voz premium.
+ */
+export const RATE_ASSUMPTIONS = Object.freeze({
+  twilioPerMinuteUsd: 0.08,
+  millisPerMinuteUsd: 0.12,
+});
+
+/** Pior caso pela duração máxima (TimeLimit) — deve caber na reserva do experimento. */
+export function worstCaseUsd(exp) {
+  const minutes = Math.ceil(exp.timeLimitSeconds / 60);
+  const perMinute = RATE_ASSUMPTIONS.twilioPerMinuteUsd + RATE_ASSUMPTIONS.millisPerMinuteUsd;
+  return Math.round(minutes * perMinute * 100) / 100;
+}
+
 const cents = (usd) => Math.round(Number(usd) * 100);
 
 export function emptyLedger() {

@@ -74,6 +74,19 @@ const l1 = await prepare(EXPERIMENTS.L1, L1);
 const l2 = await prepare(EXPERIMENTS.L2, L2);
 await control.patch(L1, { agentId: 'agente-l1' });
 
+const lead = await millisTool(l1.body, 'vap_record_lead_data', 'sessao-1', {
+  name: 'Roberto Lima',
+  company: 'Gases Sul Indústria Ltda',
+  role: 'Gerente de Manutenção',
+  phone: '11955550123',
+  email: 'roberto.lima@gasessul.exemplo.com.br',
+  productsOfInterest: 'manômetros, calibração',
+  need: 'Trocar manômetros da linha de oxigênio',
+});
+check(
+  'L1 Qualitec: dados de qualificação validados e registrados',
+  lead.body.result === 'RECORDED',
+);
 const offer = await millisTool(l1.body, 'vap_find_slots', 'sessao-1');
 check(
   'L1 oferta no formato da VAP',
@@ -107,6 +120,10 @@ check(
   (await millisReport(l2.body, { session_id: 'sessao-2', chat: [] })) === 200,
 );
 const s1 = await control.get(L1);
+check(
+  'L1 evidência redigida sem dados pessoais',
+  !JSON.stringify(s1).includes('Roberto') && s1.attempt.leadData.missing.length === 0,
+);
 const s2 = await control.get(L2);
 check(
   'L1 correlação por session_id e agent_id',

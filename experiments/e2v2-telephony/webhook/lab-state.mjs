@@ -40,7 +40,8 @@ export function createLabState({
       toolScenario: input.toolScenario,
       reportReplies: input.reportReplies,
       registeredAt: new Date(clock()).toISOString(),
-      counters: { findSlots: 0, requestBooking: 0, optOut: 0 },
+      counters: { findSlots: 0, requestBooking: 0, optOut: 0, leadData: 0 },
+      leadData: null,
       optOut: null,
       intent: null,
     });

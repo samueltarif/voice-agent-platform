@@ -4,7 +4,7 @@
  * Uso: node tools/plan.mjs L1
  */
 import { buildAgentCreateBody } from '../src/agent-spec.mjs';
-import { canStart, loadLedger } from '../src/budget.mjs';
+import { canStart, loadLedger, worstCaseUsd } from '../src/budget.mjs';
 import { loadConfig, secretsOf } from '../src/config.mjs';
 import { issueAttemptSecrets } from '../src/credentials.mjs';
 import { experiment } from '../src/experiments.mjs';
@@ -48,6 +48,7 @@ const out = {
     ringTimeout: exp.ringTimeoutSeconds,
     timeLimit: exp.timeLimitSeconds,
     reserveUsd: exp.reserveUsd,
+    worstCaseUsd: worstCaseUsd(exp),
   },
   destination: config.operatorPhone
     ? maskPhone(config.operatorPhone)

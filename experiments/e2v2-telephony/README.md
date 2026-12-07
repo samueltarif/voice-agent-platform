@@ -18,6 +18,7 @@ Harness **isolado** (fora do workspace pnpm, sem dependências) para comprovar, 
 | C8 | Estrutura e profundidade reais do relatório | `report-inspect.mjs` |
 | C9 | Ligação não atendida: cobrança e relatório | L4 |
 | C10 | Naturalidade (exploratória) | L2 perfil A, L3 perfil B |
+| C11 | Coleta estruturada de dados de qualificação, validada no servidor (L1 Qualitec) | `vap_record_lead_data`; `src/lead-data.mjs`; valores completos só em `runs/*/raw/lead-data.json` |
 
 ## Segurança
 
@@ -32,14 +33,20 @@ Harness **isolado** (fora do workspace pnpm, sem dependências) para comprovar, 
 ## Comandos (sem custo)
 
 ```bash
-npm test            # 38 testes do harness (sem rede)
-npm run test:vap    # 6 testes de paridade com o código da VAP (requer pnpm install na raiz)
+npm test            # 52 testes do harness (sem rede)
+npm run test:vap    # 9 testes de paridade com o código da VAP (requer pnpm install na raiz)
 npm run rehearse    # ensaio a seco de ponta a ponta em portas locais
 node tools/plan.mjs L1
 ```
 
+## L1 — prospecção B2B Qualitec (Camila)
+
+Agente TEMPORÁRIO com a persona da Camila (contexto empresarial informado pelo operador; o agente Qualitec v4 publicado não é tocado). Conversa consultiva, uma pergunta por vez, sem inventar preço/especificação/prazo, respeitando recusa e interrupção. **Ordem obrigatória:** necessidade e dados ANTES dos horários; depois do pedido, a agente diz o texto devolvido e se despede na mesma fala. Dados fictícios (ficha no RUNBOOK); nada vai para CRM; nenhuma reunião real.
+
 ## Invariantes verificados contra a VAP (offline)
 
 - Falas e pergunta canônica idênticas às de `scheduling-speech.ts`.
+- Conversa da Camila com a coleta antes dos horários ⇒ aceite (`ACCEPTED`); pergunta nova depois do pedido ⇒ revisão.
+- **Achado:** "Obrigado."/"Até logo." do lead depois do pedido são `AMBIGUOUS` no classificador atual ⇒ revisão (lado seguro); a L1 mitiga com despedida na mesma fala e operador sem responder.
 - **Opt-out explícito comprovado é preservado mesmo com histórico incompleto** (comportamento atual de `post-call-evaluation.ts`, confirmado por teste).
 - **Requisito da E4:** estrutura não inspecionada por limite de profundidade deve tornar o histórico INCOMPLETO. Hoje a VAP **não** aplica (teste documenta a lacuna); `analyze-with-vap` mostra a divergência em cada relatório real.

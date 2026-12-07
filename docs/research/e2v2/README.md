@@ -1,6 +1,6 @@
 # E2-V2 — Bloco 1: validação telefônica (DEC-078)
 
-> **Estado (07/12/2026):** preparação OFFLINE concluída na branch `exp/e2v2-telephony` (base `main` `59c0194`). **Ligações NÃO executadas e NÃO autorizadas**; nenhum crédito consumido; nenhum recurso criado nos fornecedores. Blocos 2 e 3 não autorizados. Knowledge v2 OFF; NUM-0 pendente; DEC-042 preservado.
+> **Estado (07/12/2026):** preparação OFFLINE concluída (complemento da L1 Qualitec no mesmo dia) na branch `exp/e2v2-telephony` (base `main` `59c0194`). **Ligações NÃO executadas e NÃO autorizadas**; nenhum crédito consumido; nenhum recurso criado nos fornecedores. Blocos 2 e 3 não autorizados. Knowledge v2 OFF; NUM-0 pendente; DEC-042 preservado.
 >
 > Harness: `experiments/e2v2-telephony/` ([README](../../../experiments/e2v2-telephony/README.md), [roteiro operacional](../../../experiments/e2v2-telephony/RUNBOOK.md)). Esta pasta recebe, depois das ligações, a evidência **redigida e anonimizada** e o documento de resultados.
 
@@ -13,12 +13,13 @@
 - Testes offline de credencial inválida, cruzamento entre sessões e correlação ambígua.
 - Orçamento: **US$ 5,00 no total, interrupção em US$ 4,00, teto estimado de US$ 1,50 por ligação**; não iniciar ligação sem margem.
 - Registros documentais pendentes consolidados na entrega do Bloco 1 (sem PRs documentais intermediárias).
+- **Complemento (07/12/2026, 09:44):** a L1 passa a ser uma prospecção B2B realista da **Qualitec Instrumentos de Medição** com a agente **Camila** (apresentação, disponibilidade, necessidade, qualificação, coleta de nome, empresa, cargo, telefone, e-mail, produtos e necessidade, e agendamento com consultor), com dados **fictícios**, armazenamento experimental local, sem CRM, sem agendamento real e sem alterar o agente Qualitec existente; objetivos técnicos da L1 preservados.
 
 ## 2. Ligações preparadas
 
 | Ligação | Roteiro | Capacidades | Limites |
 | :- | :- | :- | :- |
-| L1 | Agente temporário; 3 ferramentas com credencial da tentativa; `<Parameter>` com a referência da tentativa; relatório como objeto com cabeçalho **e** token na URL; `extra_prompt_webhook`. Pergunta canônica falada pelo agente, resposta natural do operador; operador desliga | C1, C3, C4, C5, C6, C7, C8 | toque 25 s, 240 s, reserva US$ 1,50 |
+| L1 | **Prospecção B2B Qualitec (Camila)**, agente temporário; 4 ferramentas (coleta de dados validada + 3 da E2) com credencial da tentativa; `<Parameter>` com a referência da tentativa; relatório como objeto com cabeçalho **e** token na URL; `extra_prompt_webhook`. Coleta ANTES dos horários; pergunta canônica falada pela agente; resposta natural do operador; despedida na mesma fala do pedido; operador desliga sem responder | C1, C3, C4, C5, C6, C7, C8, C11 | toque 25 s, 360 s, reserva US$ 1,50 (pior caso US$ 1,20) |
 | L2 | Opt-out explícito; agente encerra; 1ª entrega do relatório respondida com 500; naturalidade A (atraso 700 ms) | C2, C3, C4, C6, C10 | 210 s, US$ 1,50 |
 | L3 | 1ª consulta com falha técnica; interrupção; silêncio até `max_idle`; relatório lento uma vez; naturalidade B (atraso 100 ms + "Um instante." após 1,5 s) | C2, C3, C8, C10 | 240 s, US$ 1,50 |
 | L4 | Não atendida | C3, C9 | toque 15 s, US$ 0,50 |
@@ -30,12 +31,14 @@ Fontes de contrato: OpenAPI oficial da Millis (consultada em 07/12/2026): `autho
 
 | Verificação | Resultado |
 | :- | :- |
-| `npm test` (harness, sem rede) | **39 aprovados / 0 falhas** |
-| `npm run test:vap` (paridade com o código da VAP, sem alterá-lo) | **6 aprovados / 0 falhas** |
-| `npm run rehearse` (ensaio a seco de ponta a ponta, HTTP local) | **10/10 verificações OK** |
+| `npm test` (harness, sem rede) | **52 aprovados / 0 falhas** (39 + 13 do complemento) |
+| `npm run test:vap` (paridade com o código da VAP, sem alterá-lo) | **9 aprovados / 0 falhas** |
+| `npm run rehearse` (ensaio a seco de ponta a ponta, HTTP local) | **12/12 verificações OK** |
 | Prettier e ESLint do repositório na pasta do harness | sem pendências |
 
 Achados:
+- **C11 — coleta estruturada é viável no harness:** ferramenta `vap_record_lead_data` com validação no servidor (nome, empresa, cargo com letras e limites; telefone no plano brasileiro normalizado para E.164; e-mail normalizado; produtos classificados nas categorias do portfólio informado — pressão, temperatura, nível, vazão, transmissores/sensores, válvulas industriais, válvulas criogênicas, serviços; necessidade até 300 caracteres), envios parciais e incrementais, resposta com aceitos/inválidos/faltantes para a agente confirmar só o necessário. Evidência redigida só com campos, status e valores mascarados; valores completos apenas em `runs/<tentativa>/raw/lead-data.json` (local, ignorado pelo Git).
+- **Despedida depois do pedido (achado para o Bloco 2):** no classificador atual da VAP, "Obrigado.", "Obrigado, até mais.", "Valeu, tchau." e "Até logo." são `AMBIGUOUS`; depois do pedido de agendamento, isso leva a revisão (`LEAD_REPLY_AFTER_REQUEST`). Lado seguro, mas despedidas naturais gerarão revisões. Mitigação na L1: a agente se despede na mesma fala do pedido e o operador desliga sem responder. **Decisão de produto pendente** (Bloco 2): tratar cortesias de encerramento depois do pedido sem enfraquecer a regra.
 - **Pergunta canônica + resposta natural (classificador real da VAP):** "Sim.", "Pode marcar." e "Sim, pode marcar." ⇒ **ACEITO**; "Pode sim, perfeito." e "Uhum, fechado." ⇒ **REVISÃO** (lado seguro). Paráfrase da pergunta pelo agente ⇒ REVISÃO. A L1 medirá isso com fala real.
 - **Opt-out preservado:** fala inteira "Não quero mais receber ligações." com histórico INCOMPLETO ⇒ `optOut = REQUESTED` (comportamento atual de `post-call-evaluation.ts`); opt-out pela ferramenta é marcado no laboratório na hora (preventivo).
 - **Lacuna da profundidade (requisito da E4):** fala aninhada além de 8 níveis ⇒ a VAP hoje mantém `COMPLETE`; a regra conservadora exige `INCOMPLETE`. `analyze-with-vap` mostra a divergência em cada relatório real.
@@ -47,11 +50,13 @@ Achados:
 
 1. **Profundidade:** qualquer estrutura do relatório não inspecionada por limite de profundidade torna o histórico **INCOMPLETO** (revisão humana; nunca aceite automático). Fechar antes da composição, com teste adversarial; limite recalibrável pelo C8.
 2. **Opt-out:** o tratamento de integridade (inclusive o item 1) **nunca anula** opt-out explícito comprovado — fala inteira classificada como pedido ou ferramenta registrada.
+3. **Cortesias de encerramento depois do pedido** (achado acima): decidir o tratamento antes da operação real; qualquer mudança no classificador exige autorização e testes adversariais.
+4. **Coleta de dados de qualificação** (C11): se adotada no produto, validação no servidor, armazenamento por organização com finalidade e retenção definidas (LGPD) e nenhuma escrita em CRM externo antes da autorização de integrações com escrita.
 
 ## 5. Registros pendentes a consolidar na entrega do Bloco 1
 
 - `PROJECT_STATUS.md`: merge da #186 (`59c0194`, árvore idêntica a `3a88abe`, só documentação); encerramento de #150–#155 como substituídas pela DEC-078 (branches preservadas); estado do Bloco 1 (preparação, ligações, resultados).
-- `DECISIONS_LOG.md`: orçamento e ajustes do Bloco 1 (07/12/2026); requisitos da E4 (§4); decisões que os resultados exigirem (agente temporário × outra forma, correlação, autenticação do relatório).
+- `DECISIONS_LOG.md`: orçamento e ajustes do Bloco 1 (07/12/2026), inclusive a L1 Qualitec; requisitos da E4 e itens do Bloco 2 (§4); decisões que os resultados exigirem (agente temporário × outra forma, correlação, autenticação do relatório).
 - `AI_WORKLOG.md`: preparação, execução e resultados.
 - `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md`: resultado do Bloco 1 e ajustes do desenho do Bloco 2.
 - Esta pasta: evidência anonimizada e documento de resultados (C1–C10 classificadas `REAL`/`DOC`/`HIPÓTESE`/`LACUNA`, avaliação dos critérios da Media Bridge).
