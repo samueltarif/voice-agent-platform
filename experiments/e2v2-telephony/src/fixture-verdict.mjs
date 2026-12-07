@@ -1,6 +1,6 @@
 /**
  * E2-V2 / B2-0 — veredito de uma fixture (estrutura + argumentos + vazamento
- * + padrões). Dependências da VAP injetadas (testável com e sem carregador TS).
+ * + padrões + lista permitida de chaves, strings e números). Dependências da VAP injetadas (testável com e sem carregador TS).
  * Nunca devolve valores: só caminhos, tipos, contagens e o veredito.
  */
 import {
@@ -9,6 +9,7 @@ import {
   diffPaths,
   leakPaths,
   patternFindings,
+  unexpectedNumbers,
   unexpectedStrings,
 } from './fixture-checks.mjs';
 import { analyzeWithVap } from './vap-analysis.mjs';
@@ -35,7 +36,7 @@ export function checkFixture({
   );
   const leaks = leakPaths(raw, fixtureText, allowed);
   const patterns = patternFindings(fixture);
-  const unexpected = unexpectedStrings(fixture, allowed);
+  const unexpected = [...unexpectedStrings(fixture, allowed), ...unexpectedNumbers(fixture)];
   const fixtureSignature = analysisSignature(analyze(fixtureText), knownTools);
   const ok =
     structural.length === 0 &&

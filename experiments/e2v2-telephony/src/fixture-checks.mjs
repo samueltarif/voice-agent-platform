@@ -1,22 +1,37 @@
 /**
  * E2-V2 / B2-0 — verificações LOCAIS de uma fixture contra o relatório bruto,
- * sem imprimir nenhum valor (só caminhos, tipos, contagens e veredito):
- * 1. assinatura estrutural da análise da VAP (integridade, ordem, ocorrências,
- *    fim, duração, contagens, inspeção) — precisa ser IGUAL no bruto e na fixture;
- * 2. assinatura de argumentos `chat.tool_calls` × `function_calls` (chaves,
- *    tipos, igualdade por chave, chaves só de um lado, nome igual) — o que
- *    explica um `FUNCTION_CALLS_MISMATCH`; precisa ser IGUAL;
- * 3. vazamento: nenhum texto do bruto (≥ 4 caracteres, fora da lista
- *    estrutural) nem número longo do bruto pode aparecer na fixture;
- * 4. varredura de padrões sensíveis nas strings da fixture;
- * 5. lista permitida: toda string da fixture deve ser valor estrutural
- *    permitido, substituto sintético, texto sem letra/dígito, até 3 dígitos
- *    ou JSON cujas folhas obedeçam à mesma regra — qualquer outra reprova.
+ * sem imprimir nenhum valor (só caminhos com chaves SEGURAS, tipos, contagens
+ * e veredito). Chave segura = chave conhecida ou substituto; qualquer outra é
+ * impressa como `<?>` — inclusive nos caminhos do bruto.
+ * 1. assinatura estrutural da análise da VAP — IGUAL no bruto e na fixture;
+ * 2. assinatura de argumentos `chat.tool_calls` × `function_calls` (chaves
+ *    conhecidas pelo nome, desconhecidas pela posição; lado, tipos, igualdade,
+ *    nome igual) — o que explica um `FUNCTION_CALLS_MISMATCH`; IGUAL;
+ * 3. vazamento: nenhuma CHAVE ou TEXTO do bruto (≥ 4 caracteres, fora da lista
+ *    mantida) nem número longo do bruto reaparece em chaves ou valores da
+ *    fixture, inclusive dentro de JSON serializado;
+ * 4. padrões sensíveis em chaves e valores da fixture (inclusive em JSON);
+ * 5. lista permitida (falha fechada): toda chave deve ser conhecida ou
+ *    substituto; toda string, valor mantido ou substituto; todo número,
+ *    inteiro pequeno, número sob chave numérica conhecida, época deslocada
+ *    sob chave de época ou substituto sintético. Qualquer estrutura fora
+ *    disso — cuja sanitização não se pode garantir — reprova.
  */
-import { NUMERIC_KEY } from './anonymizer.mjs';
+import {
+  ALIAS,
+  ALIAS_SPAN,
+  BASE_S,
+  EPOCH_KEYS,
+  INT_ALIAS_BASE,
+  KNOWN_KEYS,
+  MAX_PRESERVED_NUMBER,
+  NUMERIC_KEYS,
+  isPreservedString,
+} from './anonymizer.mjs';
 
 const isObject = (value) => typeof value === 'object' && value !== null;
 const typeOf = (value) => (Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value);
+const has = (object, key) => isObject(object) && Object.hasOwn(object, key);
 const parseArgs = (text) => {
   try {
     return typeof text === 'string' ? JSON.parse(text) : text;
@@ -24,6 +39,32 @@ const parseArgs = (text) => {
     return '[INVALID_JSON]';
   }
 };
+const jsonContainer = (text) => {
+  const trimmed = text.trim();
+  if (!(trimmed.startsWith('{') || trimmed.startsWith('['))) return undefined;
+  const parsed = parseArgs(trimmed);
+  return isObject(parsed) ? parsed : undefined;
+};
+/** Chave impressa num caminho: só se conhecida ou substituto. */
+export const safeKey = (key) => (KNOWN_KEYS.has(key) || ALIAS.test(key) ? key : '<?>');
+
+/**
+ * Percorre chaves e folhas, entrando em JSON serializado. `onKey(key, path)`
+ * e `onLeaf(value, path, key)`; caminhos só com chaves seguras.
+ */
+export function traverse(value, onLeaf, onKey = () => {}, path = '$', key = '') {
+  if (Array.isArray(value)) {
+    value.forEach((item, i) => traverse(item, onLeaf, onKey, `${path}[${i}]`, key));
+  } else if (isObject(value)) {
+    for (const [k, v] of Object.entries(value)) {
+      const inner = `${path}.${safeKey(k)}`;
+      onKey(k, inner);
+      traverse(v, onLeaf, onKey, inner, k);
+    }
+  } else if (typeof value === 'string' && jsonContainer(value)) {
+    traverse(jsonContainer(value), onLeaf, onKey, `${path}<json>`, key);
+  } else onLeaf(value, path, key);
+}
 
 function chatToolCalls(report) {
   const calls = [];
@@ -38,7 +79,7 @@ function chatToolCalls(report) {
   return calls;
 }
 
-/** Assinatura dos argumentos por posição, sem valores. */
+/** Assinatura dos argumentos por posição, sem valores nem chaves desconhecidas. */
 export function argumentSignature(report, knownTools) {
   const chat = chatToolCalls(report);
   const executed = Array.isArray(report?.function_calls) ? report.function_calls : [];
@@ -49,17 +90,26 @@ export function argumentSignature(report, knownTools) {
     const b = executed[i];
     const args = isObject(a?.args) ? a.args : {};
     const params = isObject(b?.params) ? b.params : {};
-    const keys = [...new Set([...Object.keys(args), ...Object.keys(params)])].sort();
+    // Ordem de aparição (o anonimizador preserva a ordem e é injetivo nas chaves).
+    const keys = [...new Set([...Object.keys(args), ...Object.keys(params)])];
     pairs.push({
       present: [Boolean(a), Boolean(b)],
       name: a?.name === b?.name ? (knownTools.has(a?.name) ? a.name : 'IGUAL') : 'DIFERENTE',
       argsType: typeOf(a?.args),
-      keys: keys.map((key) => ({
-        key,
-        side: key in args && key in params ? 'ambos' : key in args ? 'chat' : 'function_calls',
-        types: [typeOf(args[key]), typeOf(params[key])],
-        equal: JSON.stringify(args[key]) === JSON.stringify(params[key]),
-      })),
+      keys: keys.map((key, position) => {
+        const inArgs = has(args, key);
+        const inParams = has(params, key);
+        return {
+          key: KNOWN_KEYS.has(key) ? key : `?${position}`,
+          side: inArgs && inParams ? 'ambos' : inArgs ? 'chat' : 'function_calls',
+          types: [
+            inArgs ? typeOf(args[key]) : 'ausente',
+            inParams ? typeOf(params[key]) : 'ausente',
+          ],
+          equal:
+            inArgs && inParams ? JSON.stringify(args[key]) === JSON.stringify(params[key]) : false,
+        };
+      }),
     });
   }
   return { chatCalls: chat.length, functionCalls: executed.length, pairs };
@@ -98,70 +148,65 @@ export function analysisSignature(analysis, knownTools) {
   };
 }
 
+// Chaves das assinaturas são campos do próprio verificador (e tipos de entrada já sanitizados).
+const SIGNATURE_KEY = /^[\w:*?/-]{1,40}$/;
+
 /** Caminhos (sem valores) em que as assinaturas divergem. */
 export function diffPaths(a, b, path = '$', out = []) {
   if (isObject(a) && isObject(b)) {
     for (const key of new Set([...Object.keys(a), ...Object.keys(b)]))
-      diffPaths(a[key], b[key], `${path}.${key}`, out);
+      diffPaths(a[key], b[key], `${path}.${SIGNATURE_KEY.test(key) ? key : '<?>'}`, out);
   } else if (JSON.stringify(a) !== JSON.stringify(b)) out.push(path);
   return out;
 }
 
-function leaves(value, path, visit) {
-  if (Array.isArray(value)) value.forEach((item, i) => leaves(item, `${path}[${i}]`, visit));
-  else if (isObject(value))
-    Object.entries(value).forEach(([k, v]) => leaves(v, `${path}.${k}`, visit));
-  else visit(value, path);
-}
-
-/** Folhas (strings, inclusive dentro de JSON serializado, e números) de um valor. */
-function leafValues(value) {
+/** Todas as strings (chaves e valores) e números de um valor, entrando em JSON. */
+function collect(value) {
   const strings = [];
   const numbers = new Set();
-  const visit = (leaf) => {
-    if (typeof leaf === 'string') {
-      const text = leaf.trim();
-      if ((text.startsWith('{') || text.startsWith('[')) && isObject(parseArgs(text))) {
-        leaves(parseArgs(text), '', visit);
-      } else strings.push(leaf);
-    } else if (typeof leaf === 'number') numbers.add(leaf);
-  };
-  leaves(value, '', visit);
+  traverse(
+    value,
+    (leaf) => {
+      if (typeof leaf === 'string') strings.push(leaf);
+      else if (typeof leaf === 'number') numbers.add(leaf);
+    },
+    (key) => strings.push(key),
+  );
   return { strings, numbers };
 }
 
+const sensitiveText = (text) => text.length >= 4 && !isPreservedString(text) && !ALIAS.test(text);
+
 /**
- * Textos (≥ 4 caracteres, fora da lista estrutural) e números longos do bruto
- * que reaparecem nos VALORES da fixture (não nas chaves, que são estruturais e
- * preservadas de propósito). Devolve só caminhos do BRUTO.
+ * Chaves e textos do bruto (≥ 4 caracteres, fora da lista mantida) e números
+ * longos do bruto que reaparecem em CHAVES ou VALORES da fixture (inclusive
+ * em JSON serializado). Devolve só caminhos do BRUTO, com chaves seguras.
  */
-export function leakPaths(raw, fixture, allowed) {
-  const target = leafValues(typeof fixture === 'string' ? JSON.parse(fixture) : fixture);
+export function leakPaths(raw, fixture, allowed = undefined) {
+  void allowed;
+  const target = collect(typeof fixture === 'string' ? JSON.parse(fixture) : fixture);
+  // O vocabulário fixo (lista mantida) não é conteúdo do bruto: só o resto é examinado.
+  target.strings = target.strings.filter((text) => !isPreservedString(text));
+  const fixtureNumbersAsText = [...target.numbers].map(String);
+  const appears = (text) =>
+    target.strings.some((leaf) => leaf.includes(text)) ||
+    (/^\d{8,}$/.test(text) && fixtureNumbersAsText.includes(text));
   const found = [];
-  const visit = (value, path) => {
-    if (typeof value === 'string') {
-      const text = value.trim();
-      if ((text.startsWith('{') || text.startsWith('[')) && isObject(parseArgs(text))) {
-        leaves(parseArgs(text), `${path}<json>`, visit);
-        return;
+  traverse(
+    raw,
+    (value, path) => {
+      if (typeof value === 'string') {
+        const text = value.trim();
+        if (sensitiveText(text) && appears(text)) found.push(path);
+      } else if (typeof value === 'number' && Math.abs(value) >= MAX_PRESERVED_NUMBER) {
+        if (target.numbers.has(value) || target.strings.some((s) => s.includes(String(value))))
+          found.push(path);
       }
-      if (
-        text.length >= 4 &&
-        /[\p{L}\p{N}]/u.test(text) &&
-        !allowed.has(text) &&
-        target.strings.some((leaf) => leaf.includes(text))
-      ) {
-        found.push(path);
-      }
-    } else if (typeof value === 'number' && Math.abs(value) >= 10_000_000) {
-      const key = path
-        .split('.')
-        .pop()
-        .replace(/\[\d+\]$/, '');
-      if (!NUMERIC_KEY.test(key) && target.numbers.has(value)) found.push(path);
-    }
-  };
-  leaves(raw, '$', visit);
+    },
+    (key, path) => {
+      if (sensitiveText(key) && appears(key)) found.push(`${path}<chave>`);
+    },
+  );
   return found;
 }
 
@@ -174,38 +219,55 @@ const PATTERNS = {
   TOKEN: /\b[A-Za-z0-9_-]{24,}\b/,
 };
 
-/** Padrões sensíveis nas strings da fixture (caminho + tipo de achado). */
+/** Padrões sensíveis em chaves e valores da fixture (caminho + tipo de achado). */
 export function patternFindings(fixture) {
   const findings = [];
-  leaves(fixture, '$', (value, path) => {
-    if (typeof value !== 'string') return;
-    for (const [kind, re] of Object.entries(PATTERNS)) {
-      if (/^(txt|id|redigido|num|chave)-\d+x*$/.test(value)) continue;
-      if (re.test(value)) findings.push({ path, kind });
-    }
-  });
+  const scan = (text, path) => {
+    if (typeof text !== 'string' || ALIAS.test(text) || isPreservedString(text)) return;
+    for (const [kind, re] of Object.entries(PATTERNS))
+      if (re.test(text)) findings.push({ path, kind });
+  };
+  traverse(fixture, scan, (key, path) => scan(key, `${path}<chave>`));
   return findings;
 }
 
-const ALIAS = /^(txt|id|redigido|num|chave)-\d+x*$/;
-
-/** Strings da fixture fora da lista permitida (devolve só caminhos). */
-export function unexpectedStrings(fixture, allowed) {
+/** Strings (valores e chaves) da fixture fora da lista permitida (só caminhos). */
+export function unexpectedStrings(fixture, allowed = undefined) {
+  void allowed;
   const found = [];
-  const visit = (value, path) => {
-    if (typeof value !== 'string') return;
-    const text = value.trim();
-    if ((text.startsWith('{') || text.startsWith('[')) && isObject(parseArgs(text))) {
-      leaves(parseArgs(text), `${path}<json>`, visit);
-      return;
-    }
+  traverse(
+    fixture,
+    (value, path) => {
+      if (typeof value === 'string' && !(isPreservedString(value) || ALIAS.test(value)))
+        found.push(path);
+    },
+    (key, path) => {
+      if (!(KNOWN_KEYS.has(key) || ALIAS.test(key))) found.push(`${path}<chave>`);
+    },
+  );
+  return found;
+}
+
+const isEpochShifted = (n) =>
+  (n >= BASE_S && n < BASE_S + 315_576_000) ||
+  (n >= BASE_S * 1000 && n < (BASE_S + 315_576_000) * 1000);
+const isNumberAlias = (n) =>
+  (Number.isInteger(n) &&
+    Math.abs(n) > INT_ALIAS_BASE &&
+    Math.abs(n) < INT_ALIAS_BASE + ALIAS_SPAN) ||
+  (!Number.isInteger(n) && n > 0 && n < ALIAS_SPAN && n % 1 === 0.5);
+
+/** Números da fixture fora das categorias permitidas (só caminhos). */
+export function unexpectedNumbers(fixture) {
+  const found = [];
+  traverse(fixture, (value, path, key) => {
+    if (typeof value !== 'number') return;
     const ok =
-      allowed.has(value) ||
-      ALIAS.test(value) ||
-      !/[\p{L}\p{N}]/u.test(value.normalize('NFKC')) ||
-      /^\d{1,3}$/.test(value);
+      (Number.isInteger(value) && Math.abs(value) < 1000) ||
+      (NUMERIC_KEYS.has(key) && Math.abs(value) < MAX_PRESERVED_NUMBER) ||
+      (EPOCH_KEYS.has(key) && isEpochShifted(value)) ||
+      isNumberAlias(value);
     if (!ok) found.push(path);
-  };
-  leaves(fixture, '$', visit);
+  });
   return found;
 }

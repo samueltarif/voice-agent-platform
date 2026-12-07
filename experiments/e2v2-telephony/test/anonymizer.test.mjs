@@ -87,16 +87,27 @@ test('números: estruturais mantidos, épocas deslocadas em ordem, identificáve
     Math.round((fixture['call_metrics/call_end_ts'] - fixture.ts) * 100),
     Math.round((raw['call_metrics/call_end_ts'] - raw.ts) * 100),
   );
-  assert.notEqual(fixture.phone_number, raw.phone_number);
-  assert.notEqual(fixture.reference, raw.reference);
-  assert.equal(typeof fixture.reference, 'number');
+  const analysis = Object.values(fixture.call_analysis);
+  assert.equal(analysis.includes(raw.call_analysis.phone_number), false);
+  assert.equal(analysis.includes(raw.call_analysis.reference), false);
+  assert.ok(analysis.every((n) => typeof n === 'number' && Number.isInteger(n)));
 });
 
 test('subárvores sensíveis e mapas dinâmicos são redigidos', () => {
-  assert.match(fixture.agent_config.tools[0].header['x-vap-attempt-credential'], /^redigido-\d+$/);
-  assert.match(fixture.recording.url, /^redigido-\d+$/);
-  assert.match(fixture.voip.from, /^redigido-\d+$/);
-  assert.match(fixture.carrier_call_log.sid, /^redigido-\d+$/);
+  const header = Object.entries(fixture.agent_config.tools[0]).find(
+    ([, v]) => typeof v === 'object',
+  );
+  assert.match(header[0], /^(redigido|chave)-\d+$/, 'chave "header" desconhecida é substituída');
+  assert.deepEqual(
+    Object.entries(header[1])
+      .flat()
+      .every((t) => /^redigido-\d+$/.test(t)),
+    true,
+    'nome e valor do cabeçalho substituídos',
+  );
+  assert.match(Object.values(fixture.recording)[0], /^redigido-\d+$/);
+  assert.ok(Object.values(fixture.voip).every((v) => /^redigido-\d+$/.test(v)));
+  assert.ok(Object.values(fixture.carrier_call_log).every((v) => /^redigido-\d+$/.test(v)));
   assert.deepEqual(
     Object.keys(fixture.metadata).every((k) => /^chave-\d+$/.test(k)),
     true,
@@ -117,7 +128,8 @@ test('determinístico; o verificador acusa vazamento e padrões plantados', () =
   partial.function_calls[0].result = JSON.stringify({ nome: 'Lima' });
   assert.deepEqual(unexpectedStrings(partial, ALLOWED_STRINGS).sort(), [
     '$.chat[0].content',
-    '$.function_calls[0].result<json>.nome',
+    '$.function_calls[0].result<json>.<?>',
+    '$.function_calls[0].result<json>.<?><chave>',
   ]);
   const leaked = structuredClone(fixture);
   leaked.chat[0].content = 'Roberto Lima';
@@ -130,7 +142,7 @@ test('determinístico; o verificador acusa vazamento e padrões plantados', () =
   );
 });
 
-test('CLI recusa saída fora de fixtures, dentro de raw ou já existente', () => {
+test('CLI só grava na quarentena, fora de raw, e nunca sobrescreve', () => {
   const dir = mkdtempSync(join(tmpdir(), 'e2v2-anon-'));
   const input = join(dir, 'raw', 'report-1.json');
   spawnSync('node', ['-e', `require('fs').mkdirSync(${JSON.stringify(join(dir, 'raw'))})`]);
@@ -138,9 +150,10 @@ test('CLI recusa saída fora de fixtures, dentro de raw ou já existente', () =>
   const run = (out) =>
     spawnSync(process.execPath, ['tools/anonymize-report.mjs', input, out], { encoding: 'utf8' });
   assert.equal(run(join(dir, 'saida.json')).status, 2);
-  assert.equal(run(join(dir, 'raw', 'fixtures', 'x.json')).status, 2);
-  const ok = run(join(dir, 'fixtures', 'L2.json'));
+  assert.equal(run(join(dir, 'fixtures', 'L2.json')).status, 2, 'fora da quarentena');
+  assert.equal(run(join(dir, 'raw', 'fixtures', 'quarentena', 'x.json')).status, 2);
+  const ok = run(join(dir, 'fixtures', 'quarentena', 'L2.json'));
   assert.equal(ok.status, 0, ok.stderr);
   assert.equal(ok.stdout.includes('Roberto'), false);
-  assert.equal(run(join(dir, 'fixtures', 'L2.json')).status, 2);
+  assert.equal(run(join(dir, 'fixtures', 'quarentena', 'L2.json')).status, 2);
 });

@@ -19841,3 +19841,17 @@ Todas as afirmações sobre o provedor TypeSafe foram auditadas individualmente 
 - **AUTORREVISÃO**: três defeitos encontrados e corrigidos antes do commit — falso positivo da varredura sobre os próprios substitutos de dígitos, busca de vazamento que não olhava dentro de JSON serializado e busca que comparava com nomes de chaves preservados (falso positivo na amostra da E2-V); asserção trivial substituída por verificação por lista permitida.
 - **VALIDAÇÃO**: harness 60/0 (8 novos, dados sintéticos adversariais), paridade com a VAP 13/0 (4 novos: mismatch reproduzido, caso sem divergência, amostra da E2-V aprovada, adulterações reprovadas), ensaio a seco OK, prettier e ESLint limpos; PowerShell indisponível neste ambiente (o script `.ps1` não foi executado aqui).
 - **NÃO FEITO**: execução do anonimizador sobre relatórios reais, Bloco 2, ligações, créditos, Docker, banco, agentes existentes, PR, merge.
+
+## 2026-12-07 — Revisão 2 do anonimizador de fixtures (achados 1–6 da revisão do operador) — Claude
+
+- **ORIGEM**: revisão do operador sobre `ea859e2` (15h10): planejamento favorável (sem alterações); seis achados no anonimizador a corrigir antes da integração do Bloco 1.
+- **CORREÇÕES** (`experiments/e2v2-telephony/`):
+  1. chaves: lista fechada `KNOWN_KEYS`; toda outra chave é substituída, inclusive em subárvores sensíveis (e-mail como chave em cabeçalho não sobrevive);
+  2. números: `NUMERIC_KEYS`/`EPOCH_KEYS` por correspondência exata (`cost_center` não preserva telefone) e limite de 10⁷;
+  3. tratamento global por valor (pré-passagem), mapa único com verificação de injetividade; substitutos evitam valores mantidos e qualquer valor do bruto; JSON de mesmo conteúdo e formatação diferente gera saídas distintas;
+  4. propriedades com `defineProperty` (`__proto__`); verificador com `Object.hasOwn`; removido acesso `STRUCTURAL[key]?.has` que quebrava com a chave `constructor`;
+  5. quarentena e promoção (`src/fixture-promotion.mjs`, `fixture-check.mjs --promover`, `tools/fixture-quarantine-sweep.mjs`, PowerShell com `try/finally` e varredura de sobras); escrita atômica da fixture;
+  6. verificação em chaves e valores, inclusive JSON serializado; lista permitida também para chaves e números; chave desconhecida no nível superior reprova; profundidade > 64 ou tipo não suportado ⇒ erro.
+- **ACHADOS ADICIONAIS** corrigidos: caminhos do veredito podiam imprimir chaves reais do bruto (agora `<?>`); mensagens de erro do `JSON.parse` trazem trechos do conteúdo (agora só o tipo do erro é impresso).
+- **VALIDAÇÃO**: harness 71/0 (11 novos adversariais), paridade com a VAP 15/0 (2 novos: chave desconhecida no nível superior reprovada; ponta a ponta quarentena → verificação → promoção/reprovação), amostra da E2-V aprovada; PowerShell indisponível aqui (o `.ps1` não foi executado; os comandos que ele chama foram testados).
+- **NÃO FEITO**: alteração do planejamento, execução sobre relatórios reais, Bloco 2, ligações, créditos, Docker, banco, agentes existentes, PR, merge.
