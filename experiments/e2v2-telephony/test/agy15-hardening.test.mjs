@@ -9,6 +9,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -41,6 +42,30 @@ import { explain, runNode } from './subprocess.mjs';
 const anonymize = (report) => createAnonymizer().anonymize(report);
 const text = (value) => JSON.stringify(value);
 const ID = '1f1f1f1f-0000-4000-8000-00000000001f';
+/**
+ * Links simbólicos de ARQUIVO exigem privilégio no Windows (administrador ou modo de
+ * desenvolvedor); junctions de DIRETÓRIO não. Só `EPERM` no Windows conta como "não suportado";
+ * qualquer outro erro falha. A cobertura de contenção roda sempre com junctions.
+ */
+function probeFileSymlink() {
+  const dir = mkdtempSync(join(tmpdir(), 'e2v2-probe-'));
+  writeFileSync(join(dir, 'alvo.txt'), 'x');
+  try {
+    symlinkSync(join(dir, 'alvo.txt'), join(dir, 'link.txt'), 'file');
+    return true;
+  } catch (error) {
+    if (process.platform === 'win32' && error?.code === 'EPERM') return false;
+    throw error;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+const FILE_SYMLINKS = probeFileSymlink();
+const fileSymlinkSkip = FILE_SYMLINKS
+  ? false
+  : 'Windows sem privilégio para link simbólico de arquivo; contenção coberta por junctions';
+const junction = (target, path) => symlinkSync(target, path, 'junction');
+
 const all = (raw, fixture) => [
   ...leakPaths(raw, text(fixture)),
   ...patternFindings(fixture).map((f) => f.path),
@@ -86,17 +111,61 @@ test('resolvedor: travessia, formatos inválidos e links são recusados', () => 
   refused({ attempt: ID, label: 'L4' });
   refused({ attempt: ID, report: '../../segredo.json' });
   refused({ attempt: ID, report: 'report-1.json\\..\\x' });
-  const outside = mkdtempSync(join(tmpdir(), 'e2v2-fora-'));
-  writeFileSync(join(outside, 'report-1.json'), '{}');
-  const linked = '2f2f2f2f-0000-4000-8000-00000000002f';
-  mkdirSync(join(runs, linked));
-  symlinkSync(outside, join(runs, linked, 'raw'), 'junction');
-  refused({ attempt: linked });
-  const fileLink = '3f3f3f3f-0000-4000-8000-00000000003f';
-  mkdirSync(join(runs, fileLink, 'raw'), { recursive: true });
-  symlinkSync(join(outside, 'report-1.json'), join(runs, fileLink, 'raw', 'report-1.json'));
-  refused({ attempt: fileLink });
 });
+
+test('resolvedor: junctions para fora de runs são recusadas (Windows sem privilégios)', () => {
+  const runs = runsTree();
+  const refused = (args) =>
+    assert.throws(() => resolveFixturePaths({ runsDir: runs, label: 'L2', ...args }), PathRefused);
+  const outside = mkdtempSync(join(tmpdir(), 'e2v2-fora-'));
+  mkdirSync(join(outside, 'raw'));
+  writeFileSync(join(outside, 'report-1.json'), '{}');
+  writeFileSync(join(outside, 'raw', 'report-1.json'), '{}');
+  // pasta raw da tentativa é junction
+  const rawLink = '2f2f2f2f-0000-4000-8000-00000000002f';
+  mkdirSync(join(runs, rawLink));
+  junction(outside, join(runs, rawLink, 'raw'));
+  refused({ attempt: rawLink });
+  // a própria pasta da tentativa é junction
+  const attemptLink = '4f4f4f4f-0000-4000-8000-00000000004f';
+  junction(outside, join(runs, attemptLink));
+  refused({ attempt: attemptLink });
+  // fixtures (destino e quarentena) é junction
+  const fixturesRuns = runsTree();
+  junction(outside, join(fixturesRuns, 'fixtures'));
+  assert.throws(
+    () => resolveFixturePaths({ runsDir: fixturesRuns, attempt: ID, label: 'L2' }),
+    PathRefused,
+  );
+  // a pasta runs informada é junction
+  const linkedRuns = join(mkdtempSync(join(tmpdir(), 'e2v2-runs-link-')), 'runs');
+  junction(runsTree(), linkedRuns);
+  assert.throws(
+    () => resolveFixturePaths({ runsDir: linkedRuns, attempt: ID, label: 'L2' }),
+    PathRefused,
+  );
+});
+
+test(
+  'resolvedor: relatório bruto como link simbólico de arquivo é recusado',
+  { skip: fileSymlinkSkip },
+  () => {
+    const runs = runsTree();
+    const outside = mkdtempSync(join(tmpdir(), 'e2v2-fora-'));
+    writeFileSync(join(outside, 'report-1.json'), '{}');
+    const fileLink = '3f3f3f3f-0000-4000-8000-00000000003f';
+    mkdirSync(join(runs, fileLink, 'raw'), { recursive: true });
+    symlinkSync(
+      join(outside, 'report-1.json'),
+      join(runs, fileLink, 'raw', 'report-1.json'),
+      'file',
+    );
+    assert.throws(
+      () => resolveFixturePaths({ runsDir: runs, attempt: fileLink, label: 'L2' }),
+      PathRefused,
+    );
+  },
+);
 
 test('CLI do resolvedor recusa travessia sem imprimir caminhos de entrada', () => {
   const runs = runsTree();
@@ -179,9 +248,42 @@ test('varredura apaga parciais, reprova sobras e recusa links', () => {
   assert.equal(readdirSync(t.q).length, 0);
   const outside = mkdtempSync(join(tmpdir(), 'e2v2-fora-'));
   writeFileSync(join(outside, 'x.json'), '{}');
-  symlinkSync(join(outside, 'x.json'), join(t.q, 'L5.json'));
+  junction(outside, join(t.q, 'L5.json'));
+  assert.throws(() => sweepQuarantine(t.q), 'junction dentro da quarentena');
+  assert.equal(existsSync(join(outside, 'x.json')), true, 'alvo da junction intocado');
+  const linkedQuarantine = quarantine('{}');
+  rmSync(linkedQuarantine.q, { recursive: true });
+  junction(outside, linkedQuarantine.q);
+  assert.throws(() => sweepQuarantine(linkedQuarantine.q), 'a quarentena é junction');
+  assert.equal(existsSync(join(outside, 'x.json')), true);
+});
+
+test('varredura recusa link simbólico de arquivo na quarentena', { skip: fileSymlinkSkip }, () => {
+  const t = quarantine('{}');
+  rmSync(t.file);
+  const outside = mkdtempSync(join(tmpdir(), 'e2v2-fora-'));
+  writeFileSync(join(outside, 'x.json'), '{}');
+  symlinkSync(join(outside, 'x.json'), join(t.q, 'L5.json'), 'file');
   assert.throws(() => sweepQuarantine(t.q));
   assert.equal(existsSync(join(outside, 'x.json')), true, 'alvo do link intocado');
+});
+
+test('promoção recusa quarentena alcançada por junction para fora de fixtures', () => {
+  const t = quarantine('{}');
+  const outside = mkdtempSync(join(tmpdir(), 'e2v2-fora-'));
+  mkdirSync(join(outside, 'quarentena'));
+  writeFileSync(join(outside, 'quarentena', 'L2.json'), '{}');
+  rmSync(t.q, { recursive: true });
+  junction(join(outside, 'quarentena'), t.q);
+  assert.throws(() =>
+    promoteOrReject({
+      fixturePath: join(t.q, 'L2.json'),
+      destPath: t.dest,
+      verify: () => ({ status: 'APROVADA' }),
+    }),
+  );
+  assert.equal(existsSync(t.dest), false);
+  assert.equal(existsSync(join(outside, 'quarentena', 'L2.json')), true);
 });
 
 // ---------- anonimizador e verificação ----------

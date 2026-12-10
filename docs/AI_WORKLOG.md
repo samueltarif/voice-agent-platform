@@ -19905,3 +19905,13 @@ Todas as afirmações sobre o provedor TypeSafe foram auditadas individualmente 
 - **DOCUMENTOS**: DEC-081; plano dos blocos (cabeçalho e §12); `PROJECT_STATUS`; `AI_CONTEXT`; `docs/ROADMAP.md`; `FIXTURES.md` (revisão 4, §5.1 nova geração sem sobrescrever); README; RUNBOOK.
 - **VALIDAÇÃO**: harness 104/0 (26 novos), paridade 17/0, ensaio a seco 12/12; gate Linux no HEAD final registrado na PR #187. Gate Windows pendente.
 - **NÃO FEITO**: merge, Bloco 2, ligações, créditos, agentes, bancos persistentes, Knowledge v2, acesso a relatórios brutos ou às fixtures reais.
+
+## 2026-12-10 — PR #187: testes de links portáveis para Windows sem privilégios — Claude
+
+- **ORIGEM**: revalidação Windows do operador em `29d8d13`: scripts PowerShell 5.1 com 0 erros e carga OK; harness 102/2. As duas falhas eram `symlinkSync` → `EPERM` em `test/agy15-hardening.test.mjs` (links simbólicos de arquivo exigem administrador ou modo de desenvolvedor).
+- **CORREÇÃO (só testes)**:
+  - a contenção passa a ser coberta **sempre** por junctions de diretório, que o Windows cria sem privilégios: `raw` da tentativa, a própria tentativa, `fixtures`, a pasta `runs`, item dentro da quarentena, a quarentena inteira e promoção através de junction;
+  - os testes de link simbólico de arquivo continuam em testes próprios, executados onde o sistema permite;
+  - a sonda trata como "não suportado" **apenas** `EPERM` no Windows; qualquer outro erro falha.
+- **MUTAÇÕES**: com as verificações de link desativadas, os testes com junction falham (resolvedor, varredura, promoção). Código de produção do harness inalterado.
+- **NÃO FEITO**: merge, Bloco 2, ligações, gastos.
