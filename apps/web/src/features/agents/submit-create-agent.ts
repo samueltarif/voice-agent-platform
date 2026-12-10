@@ -1,5 +1,6 @@
 import type { useRouter } from 'next/navigation';
 import type { CreateAgentHttpBody } from '@voice-agent/contracts';
+import { agentStudioFetch } from '../../lib/agents/agent-studio-fetch.js';
 
 export async function submitCreateAgent(
   payload: CreateAgentHttpBody,
@@ -7,7 +8,7 @@ export async function submitCreateAgent(
   router: ReturnType<typeof useRouter>,
 ): Promise<string | null> {
   try {
-    const res = await fetch('/api/agents', {
+    const res = await agentStudioFetch('/api/agents', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

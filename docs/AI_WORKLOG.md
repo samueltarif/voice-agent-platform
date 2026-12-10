@@ -19925,3 +19925,44 @@ Todas as afirmações sobre o provedor TypeSafe foram auditadas individualmente 
   - teste de regressão `test/gate-ignores.test.mjs`.
 - **VALIDAÇÃO** com arquivos sintéticos (JSON UTF-16 com BOM, JSON e fixture mal formatados, `.mjs` com erro de lint): antes, Prettier saída 2 (mesmo `SyntaxError`) e ESLint saída 1; depois, `prettier --check .` e `eslint .` com saída 0, hashes dos sintéticos inalterados, sintéticos removidos. Harness 110/0, paridade 17/0, ensaio 12/12.
 - **NÃO FEITO**: nenhum relatório real lido, formatado, movido ou apagado; `apps/` e `packages/` inalterados; merge, Bloco 2, ligações, gastos.
+
+## 2026-12-10 — Merge da #187 e manutenção preventiva + CI mínimo (DEC-082) — Claude
+
+- **MERGE #187** (autorização expressa do operador, 15h50). Conferências antes do merge:
+  - HEAD `30dfe7d` e base `59c0194` exatos; PR `mergeable` e `clean`;
+  - nenhuma alteração em `apps/` ou `packages/`;
+  - nenhum segredo, `runs/` ou `.env` versionado.
+  - Merge commit `69e46f3`, com árvore idêntica a `30dfe7d`. Gates não repetidos (árvore = árvore validada).
+- **MANUTENÇÃO** (branch `maint/preventive-security-ci`, PR única):
+  - **AUD-01:** `auth-runtime-config.ts` (fases BUILD/PRODUCTION/DEVELOPMENT) e `instrumentation.ts` (validação no boot).
+    - `next build` sem segredo funcionou.
+    - `next start` sem `BETTER_AUTH_SECRET` saiu com código 1 e log citando só o nome da variável.
+    - Com configuração válida, subiu normalmente.
+    - `scripts/test-server-boots.mjs` passou a usar segredo efêmero e `DATABASE_URL` explícita.
+  - **AUD-07:** hook `blockPublicSignUp`; cadastro HTTP retorna 403 (integração com banco descartável e `next start` de produção); `auth.api.signUpEmail` no servidor continua funcionando.
+  - **AUD-08:**
+    - cabeçalhos de segurança, conferidos no `next start`;
+    - `rateLimit` do Better Auth;
+    - limitador do BFF (Agent Studio, operações, Base de Conhecimento), com chave por organização e usuário.
+  - **AGY-05:**
+    - `lib/http/same-origin-request.ts` substitui as três verificações divergentes; produção usa só a lista configurada; mutação sem `Origin` é recusada;
+    - rotas de organização passaram a usar a verificação comum;
+    - Agent Studio com `agent-studio-guard.ts` e cabeçalho `x-agent-studio-org-slug`, enviado por `agentStudioFetch` a partir da URL `/orgs/<slug>/`.
+  - **AGY-06:**
+    - `redactLogValue`/`redactLogText` em `@voice-agent/logger`, aplicados no logger da API;
+    - mapeadores de erro do Agent Studio não repassam mensagens de 5xx;
+    - `GET /api/agents` não devolve mais `error.message`.
+  - **AGY-08:**
+    - `defaultBodyLimit` na API, depois da autenticação;
+    - `readBoundedJson` com profundidade no BFF;
+    - Base de Conhecimento lê o corpo só depois do acesso e sempre com teto;
+    - troca de organização limitada a 1 KiB.
+  - **AUD-02:** advisories conferidos um a um.
+    - Atualizações: `next` 15.5.29, `better-auth` e `auth` 1.7.30, `hono` 4.13.24, `@hono/node-server` 2.1.11.
+    - Overrides: `postcss` do Next 8.5.34, `vite` 7.3.8, `source-map-js` ≥ 1.2.2, `cross-spawn` 7.1.2.
+    - Residuais: Zod 3 (runtime, mitigado pelos tetos de corpo) e ferramentas de desenvolvimento (vitest 3 e tinypool, esbuild do drizzle-kit, minimatch do typescript-eslint), com prazo 31/03/2027.
+    - `pnpm check:dependencies` testado por mutação: advisory sem exceção e exceção vencida fazem a verificação falhar.
+  - **AUD-05/D-08:** `.github/workflows/ci.yml` com actions fixadas por SHA, PostgreSQL 16 nativo do runner com senha aleatória mascarada, gate completo, harness e auditoria.
+  - **D-07:** `docs/plans/STAGING_UPDATE_PLAN_D07.md`, só plano.
+- **TESTES NOVOS:** configuração (18), política de cadastro (4 + integração HTTP), origem (+9), limitador (3), cabeçalhos (3), guarda do Agent Studio (7), `agentStudioFetch` (2), JSON limitado (2), troca de organização (2), limite das operações (1), teto da API (3 + 2 HTTP), redação (4 + 1 no logger).
+- **NÃO FEITO:** Bloco 2 funcional, ligações, créditos, agentes externos, NUM-0, Knowledge v2, bancos persistentes, migrations, relatórios do operador.

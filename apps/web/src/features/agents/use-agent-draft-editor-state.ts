@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import type { AgentConfigurationSnapshotV1 } from '@voice-agent/contracts';
+import { agentStudioFetch } from '../../lib/agents/agent-studio-fetch.js';
 
 interface UseAgentDraftEditorStateOptions {
   readonly agentId: string;
@@ -21,7 +22,7 @@ async function sendDraftSaveRequest(
   versionId: string,
   config: AgentConfigurationSnapshotV1,
 ) {
-  const res = await fetch(`/api/agents/${agentId}/draft?versionId=${versionId}`, {
+  const res = await agentStudioFetch(`/api/agents/${agentId}/draft?versionId=${versionId}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ configuration: config }),
@@ -33,7 +34,7 @@ async function sendDraftSaveRequest(
 }
 
 async function sendDraftDiscardRequest(agentId: string, versionId: string) {
-  const res = await fetch(`/api/agents/${agentId}/draft?versionId=${versionId}`, {
+  const res = await agentStudioFetch(`/api/agents/${agentId}/draft?versionId=${versionId}`, {
     method: 'DELETE',
   });
   if (!res.ok) {

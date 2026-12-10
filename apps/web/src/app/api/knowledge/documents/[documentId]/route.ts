@@ -4,7 +4,7 @@ import type { ActiveOrganizationContext } from '../../../../../lib/organization/
 import { getInternalApiClient } from '../../../../../lib/api/api-client-factory.js';
 import { TenantApiClient } from '../../../../../lib/api/tenant-api-client.js';
 import { mapKnowledgeBffError } from '../../knowledge-error-response.js';
-import { isSameOriginRequest } from '../../../agents/is-same-origin-request.js';
+import { isSameOriginRequest } from '../../../../../lib/http/same-origin-request.js';
 import { checkKnowledgeOrgConsistency } from '../../knowledge-org-consistency.js';
 import { forwardKnowledgeManagement } from '../../forward-knowledge-management.js';
 import {

@@ -52,6 +52,7 @@ describe('BFF Agent Draft Route (/api/agents/[agentId]/draft)', () => {
         headers: {
           origin: 'http://malicious-site.com',
           host: 'localhost:3000',
+          'x-agent-studio-org-slug': 'org-alpha',
         },
       });
 
@@ -71,7 +72,11 @@ describe('BFF Agent Draft Route (/api/agents/[agentId]/draft)', () => {
 
       const req = new NextRequest(`http://localhost:3000/api/agents/${agentId}/draft`, {
         method: 'POST',
-        headers: { host: 'localhost:3000' },
+        headers: {
+          host: 'localhost:3000',
+          'x-agent-studio-org-slug': 'org-alpha',
+          origin: 'http://localhost:3000',
+        },
       });
 
       const res = await POST(req, routeParams);
@@ -92,7 +97,11 @@ describe('BFF Agent Draft Route (/api/agents/[agentId]/draft)', () => {
 
       const req = new NextRequest(`http://localhost:3000/api/agents/${agentId}/draft`, {
         method: 'POST',
-        headers: { host: 'localhost:3000' },
+        headers: {
+          host: 'localhost:3000',
+          'x-agent-studio-org-slug': 'org-alpha',
+          origin: 'http://localhost:3000',
+        },
       });
 
       const res = await POST(req, routeParams);
@@ -108,7 +117,12 @@ describe('BFF Agent Draft Route (/api/agents/[agentId]/draft)', () => {
 
       const req = new NextRequest(`http://localhost:3000/api/agents/${agentId}/draft`, {
         method: 'POST',
-        headers: { host: 'localhost:3000', 'content-type': 'application/json' },
+        headers: {
+          host: 'localhost:3000',
+          'x-agent-studio-org-slug': 'org-alpha',
+          origin: 'http://localhost:3000',
+          'content-type': 'application/json',
+        },
         body: JSON.stringify({}),
       });
 
@@ -132,7 +146,11 @@ describe('BFF Agent Draft Route (/api/agents/[agentId]/draft)', () => {
 
       const req = new NextRequest(`http://localhost:3000/api/agents/${agentId}/draft`, {
         method: 'POST',
-        headers: { host: 'localhost:3000' },
+        headers: {
+          host: 'localhost:3000',
+          'x-agent-studio-org-slug': 'org-alpha',
+          origin: 'http://localhost:3000',
+        },
       });
 
       const res = await POST(req, routeParams);
@@ -147,7 +165,12 @@ describe('BFF Agent Draft Route (/api/agents/[agentId]/draft)', () => {
     it('returns 400 when versionId query parameter is missing', async () => {
       const req = new NextRequest(`http://localhost:3000/api/agents/${agentId}/draft`, {
         method: 'PATCH',
-        headers: { host: 'localhost:3000', 'content-type': 'application/json' },
+        headers: {
+          host: 'localhost:3000',
+          'x-agent-studio-org-slug': 'org-alpha',
+          origin: 'http://localhost:3000',
+          'content-type': 'application/json',
+        },
         body: JSON.stringify({ configuration: DEFAULT_AGENT_CONFIGURATION_V1 }),
       });
 
@@ -162,7 +185,12 @@ describe('BFF Agent Draft Route (/api/agents/[agentId]/draft)', () => {
         `http://localhost:3000/api/agents/${agentId}/draft?versionId=${versionId}`,
         {
           method: 'PATCH',
-          headers: { host: 'localhost:3000', 'content-type': 'application/json' },
+          headers: {
+            host: 'localhost:3000',
+            'x-agent-studio-org-slug': 'org-alpha',
+            origin: 'http://localhost:3000',
+            'content-type': 'application/json',
+          },
           body: JSON.stringify({
             configuration: DEFAULT_AGENT_CONFIGURATION_V1,
             organizationId: 'malicious-org-id',
@@ -184,7 +212,12 @@ describe('BFF Agent Draft Route (/api/agents/[agentId]/draft)', () => {
         `http://localhost:3000/api/agents/${agentId}/draft?versionId=${versionId}`,
         {
           method: 'PATCH',
-          headers: { host: 'localhost:3000', 'content-type': 'application/json' },
+          headers: {
+            host: 'localhost:3000',
+            'x-agent-studio-org-slug': 'org-alpha',
+            origin: 'http://localhost:3000',
+            'content-type': 'application/json',
+          },
           body: JSON.stringify({
             configuration: DEFAULT_AGENT_CONFIGURATION_V1,
             changelog: 'Atualização de teste',
@@ -211,7 +244,12 @@ describe('BFF Agent Draft Route (/api/agents/[agentId]/draft)', () => {
         `http://localhost:3000/api/agents/${agentId}/draft?versionId=${versionId}`,
         {
           method: 'PATCH',
-          headers: { host: 'localhost:3000', 'content-type': 'application/json' },
+          headers: {
+            host: 'localhost:3000',
+            'x-agent-studio-org-slug': 'org-alpha',
+            origin: 'http://localhost:3000',
+            'content-type': 'application/json',
+          },
           body: JSON.stringify({
             configuration: {
               ...DEFAULT_AGENT_CONFIGURATION_V1,
@@ -232,7 +270,12 @@ describe('BFF Agent Draft Route (/api/agents/[agentId]/draft)', () => {
         `http://localhost:3000/api/agents/${agentId}/draft?versionId=${versionId}`,
         {
           method: 'PATCH',
-          headers: { host: 'localhost:3000', 'content-type': 'application/json' },
+          headers: {
+            host: 'localhost:3000',
+            'x-agent-studio-org-slug': 'org-alpha',
+            origin: 'http://localhost:3000',
+            'content-type': 'application/json',
+          },
           body: JSON.stringify({
             configuration: {
               ...DEFAULT_AGENT_CONFIGURATION_V1,
@@ -257,7 +300,11 @@ describe('BFF Agent Draft Route (/api/agents/[agentId]/draft)', () => {
         `http://localhost:3000/api/agents/${agentId}/draft?versionId=${versionId}`,
         {
           method: 'DELETE',
-          headers: { host: 'localhost:3000' },
+          headers: {
+            host: 'localhost:3000',
+            'x-agent-studio-org-slug': 'org-alpha',
+            origin: 'http://localhost:3000',
+          },
         },
       );
 

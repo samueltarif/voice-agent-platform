@@ -11,6 +11,7 @@ import { forwardKnowledgeManagement } from '../forward-knowledge-management.js';
  */
 export async function POST(req: NextRequest): Promise<NextResponse> {
   return forwardKnowledgeManagement({
+    expensive: true,
     req,
     allowedRoles: ['OWNER', 'ADMIN'],
     method: 'POST',

@@ -6,7 +6,7 @@ import { getInternalApiClient } from '../../../../lib/api/api-client-factory.js'
 import { TenantApiClient } from '../../../../lib/api/tenant-api-client.js';
 import { mapKnowledgeBffError } from '../knowledge-error-response.js';
 import { parseIngestBody, parseListQuery, toListPath } from '../knowledge-request-parsers.js';
-import { isSameOriginRequest } from '../../agents/is-same-origin-request.js';
+import { isSameOriginRequest } from '../../../../lib/http/same-origin-request.js';
 import { checkKnowledgeOrgConsistency } from '../knowledge-org-consistency.js';
 
 type OrgContext = Awaited<ReturnType<typeof getServerOrganizationContext>>;

@@ -1,0 +1,84 @@
+# AUD-05 / D-08 (DEC-082): CI mínimo para PRs e main.
+# - pnpm 12.5.1 (packageManager, via corepack) e lockfile congelado;
+# - gate completo em PostgreSQL 16 LOCAL e descartável do próprio runner
+#   (DIRECT_LOOPBACK; senha aleatória por execução, mascarada);
+# - harness E2-V2 (testes, paridade com a VAP e ensaio a seco);
+# - varredura de dependências com exceções justificadas.
+# Sem segredos do repositório, sem bancos persistentes e sem fornecedores
+# pagos. A pasta privada experiments/e2v2-telephony/runs/ nunca existe aqui
+# (ignorada pelo Git) e está fora do Prettier e do ESLint.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+  DO_NOT_TRACK: '1'
+
+jobs:
+  gate:
+    name: Gate (Linux, banco descartável)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: pnpm 12.5.1 (corepack)
+        run: |
+          corepack enable
+          test "$(corepack pnpm --version)" = "12.5.1"
+
+      - name: Dependências (lockfile congelado)
+        run: corepack pnpm install --frozen-lockfile
+
+      - name: Pasta privada runs/ ausente
+        run: test ! -e experiments/e2v2-telephony/runs
+
+      - name: PostgreSQL 16 local e descartável
+        run: |
+          test "$(pg_config --version | grep -oE '[0-9]+' | head -1)" = "16"
+          sudo systemctl start postgresql.service
+          PG_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::${PG_PASSWORD}"
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "ALTER USER postgres PASSWORD '${PG_PASSWORD}'"
+          echo "TEST_DATABASE_URL=postgresql://postgres:${PG_PASSWORD}@127.0.0.1:5432/postgres" >> "$GITHUB_ENV"
+
+      - name: Gate completo (formatação, lint, typecheck, testes, build, API compilada, arquitetura, tamanho)
+        run: corepack pnpm check:disposable
+
+      - name: Nenhum banco descartável restante
+        run: |
+          left="$(sudo -u postgres psql -Atc "select count(*) from pg_database where datname like 'of2_test_%'")"
+          test "$left" = "0"
+
+      - name: Harness E2-V2 (testes, paridade e ensaio a seco)
+        working-directory: experiments/e2v2-telephony
+        run: |
+          npm test
+          npm run test:vap
+          npm run rehearse
+
+      - name: Varredura de dependências (exceções justificadas)
+        run: corepack pnpm check:dependencies
+
+      - name: Árvore limpa
+        run: test -z "$(git status --porcelain)"

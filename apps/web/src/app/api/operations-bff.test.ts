@@ -85,4 +85,31 @@ describe('008-MVP2 operations BFF pipeline', () => {
       }),
     );
   });
+
+  it('AUD-08: mutações acima do limite por usuário → 429 sem chamar a API; leituras não contam', async () => {
+    const { bffRateLimiter } = await import('../../lib/http/fixed-window-rate-limiter.js');
+    bffRateLimiter.clear();
+    const request = mockApi(...Array.from({ length: 60 }, () => ({ id: 's' })));
+    for (let i = 0; i < 60; i += 1) {
+      const res = await addSuppression(
+        operationsReq('/api/contact-suppressions', {
+          method: 'POST',
+          body: { phoneE164: '+5511999990000', reason: 'MANUAL' },
+        }),
+      );
+      expect(res.status).not.toBe(429);
+    }
+    const blocked = await addSuppression(
+      operationsReq('/api/contact-suppressions', {
+        method: 'POST',
+        body: { phoneE164: '+5511999990000', reason: 'MANUAL' },
+      }),
+    );
+    expect(blocked.status).toBe(429);
+    expect(await body(blocked)).toEqual({ code: 'RATE_LIMITED' });
+    expect(request.mock.calls.length).toBeLessThanOrEqual(60);
+    mockApi([]);
+    expect((await listCampaigns(operationsReq('/api/campaigns'))).status).toBe(200);
+    bffRateLimiter.clear();
+  });
 });

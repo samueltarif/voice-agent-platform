@@ -75,8 +75,10 @@ export function createApiErrorHandler(logger: Logger) {
     }
 
     // Unhandled / unexpected exception: sanitize to avoid leaking internals
+    // A mensagem é redigida pelo logger (AGY-06); o cliente recebe só o envelope genérico.
     logger.error('Unhandled internal server error', {
       requestId,
+      errorName: err.name,
       errorMessage: err.message,
     });
 

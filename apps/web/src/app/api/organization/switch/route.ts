@@ -6,33 +6,29 @@ import {
   ACTIVE_ORGANIZATION_COOKIE_OPTIONS,
 } from '../../../../lib/organization/active-organization-cookie.js';
 import { switchOrganizationService } from '../../../../lib/organization/switch-organization-service.js';
+import { isSameOriginRequest } from '../../../../lib/http/same-origin-request.js';
+import { readBoundedBody } from '../../bounded-body.js';
 
-function isSameOriginRequest(req: NextRequest): boolean {
-  const origin = req.headers.get('origin');
-  if (!origin) {
-    const fetchSite = req.headers.get('sec-fetch-site');
-    return !fetchSite || fetchSite === 'same-origin' || fetchSite === 'same-site';
-  }
-
-  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
-  if (!host) {
-    return false;
-  }
-
-  try {
-    const originUrl = new URL(origin);
-    return originUrl.host === host;
-  } catch {
-    return false;
-  }
-}
+/** Corpo mínimo ({ slug }); acima disso → 413 sem bufferizar (AGY-08). */
+const SWITCH_BODY_MAX_BYTES = 1024;
 
 async function extractJsonBody(
   req: NextRequest,
 ): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; response: NextResponse }> {
+  const body = await readBoundedBody(req, SWITCH_BODY_MAX_BYTES);
+  if (body.kind === 'TOO_LARGE') {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { success: false, error: 'Corpo da requisição grande demais.' },
+        { status: 413 },
+      ),
+    };
+  }
   try {
-    const data = (await req.json()) as Record<string, unknown>;
-    return { ok: true, data };
+    const data = JSON.parse(body.text) as unknown;
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('not object');
+    return { ok: true, data: data as Record<string, unknown> };
   } catch {
     return {
       ok: false,

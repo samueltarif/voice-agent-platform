@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
+import { agentStudioFetch } from '../../lib/agents/agent-studio-fetch.js';
 
 interface UseAgentLifecycleActionsProps {
   readonly agentId: string;
@@ -19,9 +20,12 @@ function useAgentPublishAction(agentId: string, draftVersionId: string | null) {
     setIsPublishing(true);
     setPublishError(null);
     try {
-      const res = await fetch(`/api/agents/${agentId}/draft/publish?versionId=${draftVersionId}`, {
-        method: 'POST',
-      });
+      const res = await agentStudioFetch(
+        `/api/agents/${agentId}/draft/publish?versionId=${draftVersionId}`,
+        {
+          method: 'POST',
+        },
+      );
       if (!res.ok) {
         const err = await res.json().catch(() => null);
         setPublishError(err?.error ?? 'Falha ao publicar versão.');
@@ -59,7 +63,7 @@ function useAgentArchiveAction(agentId: string) {
     const endpoint = resolveArchiveEndpoint(agentId, archiveMode);
 
     try {
-      const res = await fetch(endpoint, { method: 'POST' });
+      const res = await agentStudioFetch(endpoint, { method: 'POST' });
       if (!res.ok) {
         const err = await res.json().catch(() => null);
         setArchiveError(

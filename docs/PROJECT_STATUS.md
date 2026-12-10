@@ -1,6 +1,8 @@
 # Voice Agent Platform — Estado vivo do projeto
 
-> **Última verificação no repositório:** 10/12/2026 (DEC-081, finalização da #187): `origin/main` = `59c0194235e3987e86db81cc55e6f32582b7b7d3`, sem mudanças; única PR aberta: **#187** (`exp/e2v2-telephony`; antes desta entrega em `953352b2b180e39cadf1726cd8f2a06ce5eb5ccc`, com as correções AGY-09/AGY-15 e esta atualização documental em commits posteriores), **merge não autorizado**.
+> **Última verificação no repositório:** 10/12/2026, 15h51 (DEC-082): **#187 integrada** — HEAD aprovado `30dfe7d6abffd0f9f197d88159e75cc09df577dd`, merge `69e46f3fb5e6041327ccedac7227edd4ba7bc053` (pais `59c0194` e `30dfe7d`), árvore idêntica ao HEAD aprovado. PR de manutenção preventiva + CI mínimo (branch `maint/preventive-security-ci`) **aberta para aprovação**, sem merge.
+>
+> *Verificação anterior:* 10/12/2026 (DEC-081, finalização da #187): `origin/main` = `59c0194235e3987e86db81cc55e6f32582b7b7d3`; #187 aberta, merge não autorizado.
 >
 > *Verificação anterior:* 07/12/2026, 16h39 (DEC-080): `main` `59c0194`; #187 aberta em `bc44c60`.
 >
@@ -36,14 +38,20 @@ SaaS multiempresa de agentes de voz:
 - **Criar pedidos, agendar serviços, atualizar CRM e abrir chamados só DEPOIS dos testes reais de ligações e mediante nova autorização.**
 - A arquitetura pode prever essas ações, mas não deve implementá-las nem ativá-las ainda.
 
-## 2. Entregas integradas (verificadas em 17/11/2026; atualizadas em 23/11/2026, 26/11/2026 e 07/12/2026)
+## 2. Entregas integradas (verificadas em 17/11/2026; atualizadas em 23/11/2026, 26/11/2026, 07/12/2026 e 10/12/2026)
+
+- **PR #187 — Bloco 1 (E2-V2): harness e consolidação documental:** INTEGRADA em 10/12/2026 (DEC-082).
+  - HEAD aprovado `30dfe7d6abffd0f9f197d88159e75cc09df577dd`; merge `69e46f3fb5e6041327ccedac7227edd4ba7bc053`, árvore idêntica ao HEAD aprovado; `apps/` e `packages/` inalterados.
+  - Gates: Linux 3.152 aprovados / 45 ignorados / 0 falhas; harness 110/0, paridade 17/0, ensaio 12/12. Windows PowerShell 5.1 sem privilégios: gate EXIT 0 (integração 665/665, build 14/14, API compilada `EGRESS_ATTEMPTS=0`), harness 108 / 2 ignorados (links de arquivo sem privilégio) / 0, paridade 17/17, ensaio 12/12.
+  - Quatro fixtures da revisão 4 aprovadas automaticamente e revisadas pelo operador; continuam **só no Windows**, sem autorização de compartilhamento.
+- **PR de manutenção preventiva + CI mínimo (DEC-082):** EM REVISÃO — AUD-01, AUD-02, AUD-05/D-08, AUD-07/D-10, AUD-08, AGY-05, AGY-06, AGY-08; plano de staging D-07 proposto. Resultados na própria PR.
 
 - **PR #186 — consolidação documental da DEC-078:** INTEGRADA em 07/12/2026.
   - HEAD aprovado `3a88abe411a979f844f8cd8ff16b282d3a56b140`; merge `59c0194235e3987e86db81cc55e6f32582b7b7d3`, com árvore idêntica ao HEAD aprovado (`3c3cf16`).
   - 18 arquivos, só documentação (`.md`); `git diff --check` e auditoria de segredos aprovados; gate completo não aplicável.
   - Conteúdo: DEC-078 (três blocos), documento dos blocos, relatório estratégico de 02/12/2026, correções de inconsistências documentais.
 - **PRs #150–#155:** encerradas sem merge em 07/12/2026, por autorização do operador, como substituídas pelo planejamento da DEC-078. Branches, commits e históricos preservados; reaproveitamento indicado em cada PR e no §6 do documento dos blocos.
-- **Bloco 1 — E2-V2 (DEC-079; encerramento formal DEC-080): ENCERRADO COM RESSALVAS, NÃO INTEGRADO À `main`.**
+- **Bloco 1 — E2-V2 (DEC-079; encerramento formal DEC-080): ENCERRADO COM RESSALVAS; harness e documentação INTEGRADOS pela #187 (DEC-082).**
   - **Não** é aprovação comercial nem validação telefônica completa da VAP; as lacunas do §7 do documento dos blocos continuam abertas. Custo oficial: **US$ 1,34**.
   - Integração por **PR única #187** (harness + consolidação documental) **aberta em 07/12/2026**; merge depende do gate Windows do operador e de autorização expressa.
   - Harness e roteiro na branch `exp/e2v2-telephony` (medição de 10/12/2026 no Linux, depois de AGY-09/AGY-15): testes offline 104/0, paridade com o código da VAP 17/0, ensaio a seco 12/12. *(No Windows, em `953352b`: 78/78 e 17/17. Medições anteriores: 75/0 e 17/0 em `4953143`; 52/0, 9/0 e 12/12 na execução.)*
@@ -390,6 +398,8 @@ O `--permission` do Node e a guarda de rede **não são sandbox completo**.
 - operações, LGPD e plano de incidentes;
 - limites e confiabilidade.
 
+**Manutenção preventiva (DEC-082, em revisão):** configuração com falha fechada, cadastro público bloqueado, cabeçalhos, limites por usuário e de autenticação, origem única, organização da tela, logs redigidos, corpos limitados e CI (`docs/SECURITY.md` §12). Esses controles **não removem** nenhum bloqueador acima; o limite distribuído e o `script-src` com nonce continuam pendentes para a exposição pública.
+
 **Um gate de testes aprovado não equivale a produção pública liberada.**
 
 ## 8. MVP comercial — NÃO CONCLUÍDO
@@ -431,12 +441,13 @@ Componentes de campanha e billing existem no código, mas a operação comercial
 >
 > Anonimizador de fixtures preparado e validado só com dados sintéticos (`experiments/e2v2-telephony/FIXTURES.md`); **não executado** sobre relatórios reais.
 >
-> **Próximo passo (10/12/2026 — DEC-081):**
-> 1. gate Windows completo no HEAD final da #187 e autorização do merge (D-01);
-> 2. PR de manutenção preventiva + CI mínimo, antes das PRs funcionais do Bloco 2 (D-02, D-08, D-10; plano dos blocos §12.1);
-> 3. plano de staging e migrations (D-07);
-> 4. autorização do desenvolvimento funcional do Bloco 2 (quatro grupos, com as incorporações do §12.2);
-> 5. NUM-0 antes do Bloco 3.
+> **Próximo passo (10/12/2026 — DEC-082):**
+> 1. revisão, gate Windows e autorização de merge da PR de manutenção preventiva + CI mínimo;
+> 2. conferência somente leitura de staging e decisão A/B/C do plano D-07 (`docs/plans/STAGING_UPDATE_PLAN_D07.md`);
+> 3. autorização do desenvolvimento funcional do Bloco 2, começando pelo Grupo 1 (B2-0/B2-1, com AUD-12 e AGY-17);
+> 4. NUM-0 antes do Bloco 3.
+>
+> *Registro anterior (10/12/2026 — DEC-081):* gate Windows e merge da #187 (feito, DEC-082); manutenção preventiva + CI (em revisão); plano de staging (proposto); Bloco 2; NUM-0.
 >
 > *Registro anterior (07/12/2026, 16h39 — DEC-080):* Bloco 1 **encerrado formalmente com ressalvas**; decisões de entrada do Bloco 2 **aprovadas**; PR única de integração **#187 aberta, sem merge**. Pendências do operador:
 > 1. gate Windows no HEAD final da #187 e autorização do merge;

@@ -5,6 +5,7 @@ import type {
   AgentVersionMetadataResponse,
   AgentConfigurationSnapshotV1,
 } from '@voice-agent/contracts';
+import { agentStudioFetch } from '../../lib/agents/agent-studio-fetch.js';
 
 interface UseAgentWorkspaceStateProps {
   readonly agentId: string;
@@ -73,7 +74,9 @@ export function useAgentWorkspaceState({
     if (!canReadConfig || configCache[versionId]) return;
     setIsLoadingConfig(true);
     try {
-      const res = await fetch(`/api/agents/${agentId}/versions/${versionId}/configuration`);
+      const res = await agentStudioFetch(
+        `/api/agents/${agentId}/versions/${versionId}/configuration`,
+      );
       if (res.ok) {
         const data = await res.json();
         setConfigCache((prev) => ({ ...prev, [versionId]: data.configuration }));

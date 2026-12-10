@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { readBoundedJsonBody } from './read-bounded-json-body.js';
 import {
   ingestKnowledgeDocumentHttpBodySchema,
   listKnowledgeDocumentsQuerySchema,
@@ -44,11 +45,22 @@ export type ParsedIngestBody =
   | { readonly ok: true; readonly data: IngestKnowledgeDocumentHttpBody }
   | { readonly ok: false; readonly response: NextResponse };
 
+/** `rawText` admite 200 000 caracteres; 1 MiB cobre UTF-8 e escapes JSON (AGY-08). */
+export const KNOWLEDGE_INGEST_MAX_BODY_BYTES = 1024 * 1024;
+
 export async function parseIngestBody(req: NextRequest): Promise<ParsedIngestBody> {
-  let rawBody: unknown;
-  try {
-    rawBody = await req.json();
-  } catch {
+  const raw = await readBoundedJsonBody(req, KNOWLEDGE_INGEST_MAX_BODY_BYTES);
+  if (raw.kind === 'TOO_LARGE') {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: 'Documento grande demais.', code: 'PAYLOAD_TOO_LARGE' },
+        { status: 413 },
+      ),
+    };
+  }
+  const rawBody: unknown = raw.kind === 'OK' ? raw.value : undefined;
+  if (raw.kind !== 'OK') {
     return {
       ok: false,
       response: NextResponse.json(

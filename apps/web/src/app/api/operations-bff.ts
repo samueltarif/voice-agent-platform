@@ -1,11 +1,18 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getServerOrganizationContext } from '../../lib/organization/server-organization-context.js';
-import { isValidOrganizationSlug } from '../../lib/organization/active-organization-context.js';
+import {
+  isValidOrganizationSlug,
+  type ActiveOrganizationContext,
+} from '../../lib/organization/active-organization-context.js';
 import { getInternalApiClient } from '../../lib/api/api-client-factory.js';
 import { TenantApiClient } from '../../lib/api/tenant-api-client.js';
 import { OPERATIONS_ORG_HEADER } from '../../lib/operations/operations-org-header.js';
-import { isSameOriginRequest } from './agents/is-same-origin-request.js';
+import { isSameOriginRequest } from '../../lib/http/same-origin-request.js';
 import { DEFAULT_OPERATION_BODY_BYTES, readBoundedBody } from './bounded-body.js';
+import {
+  BFF_MUTATION_RATE_LIMIT,
+  bffRateLimiter,
+} from '../../lib/http/fixed-window-rate-limiter.js';
 
 const json = (code: string, status: number) => NextResponse.json({ code }, { status });
 
@@ -23,6 +30,22 @@ export function mapOperationsError(error: unknown): NextResponse {
     return json('INTERNAL_SERVER_ERROR', 500);
   }
   return json(codeOf(error, status), status);
+}
+
+const SAFE_METHODS = new Set(['GET', 'HEAD']);
+
+/** AUD-08: mutações limitadas por usuário e organização (chave resolvida no servidor). */
+function checkMutationRate(req: NextRequest, organizationId: string, userId: string) {
+  if (SAFE_METHODS.has(req.method.toUpperCase())) return null;
+  const decision = bffRateLimiter.consume(
+    `operations:${organizationId}:${userId}`,
+    BFF_MUTATION_RATE_LIMIT,
+  );
+  if (decision.allowed) return null;
+  return NextResponse.json(
+    { code: 'RATE_LIMITED' },
+    { status: 429, headers: { 'retry-after': String(decision.retryAfterSeconds) } },
+  );
 }
 
 function checkDeclaredOrg(req: NextRequest, activeSlug: string): NextResponse | null {
@@ -57,9 +80,18 @@ async function resolveTenant(req: NextRequest): Promise<TenantApiClient | NextRe
   if (result.status === 'UNAUTHENTICATED') return json('UNAUTHENTICATED', 401);
   if (result.status !== 'RESOLVED' || !result.context || !result.user)
     return json('FORBIDDEN', 403);
+  return guardTenant(req, result.context, result.user.id);
+}
+
+function guardTenant(
+  req: NextRequest,
+  context: ActiveOrganizationContext,
+  userId: string,
+): TenantApiClient | NextResponse {
   return (
-    checkDeclaredOrg(req, result.context.slug) ??
-    new TenantApiClient(getInternalApiClient(), result.context, result.user.id)
+    checkDeclaredOrg(req, context.slug) ??
+    checkMutationRate(req, context.organizationId, userId) ??
+    new TenantApiClient(getInternalApiClient(), context, userId)
   );
 }
 

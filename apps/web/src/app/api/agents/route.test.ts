@@ -20,7 +20,11 @@ describe('GET /api/agents (BFF Tenant Proxy)', () => {
   it('rejects cross-origin requests with 403', async () => {
     const req = new NextRequest('http://localhost:3000/api/agents', {
       method: 'GET',
-      headers: { host: 'localhost:3000', origin: 'http://attacker.com' },
+      headers: {
+        host: 'localhost:3000',
+        'x-agent-studio-org-slug': 'org-a',
+        origin: 'http://attacker.com',
+      },
     });
 
     const res = await GET(req);
@@ -34,6 +38,7 @@ describe('GET /api/agents (BFF Tenant Proxy)', () => {
       method: 'GET',
       headers: {
         host: 'localhost:3000',
+        'x-agent-studio-org-slug': 'org-a',
         origin: 'http://attacker.com',
         'x-forwarded-host': 'attacker.com',
       },
@@ -53,7 +58,11 @@ describe('GET /api/agents (BFF Tenant Proxy)', () => {
 
     const req = new NextRequest('http://localhost:3000/api/agents', {
       method: 'GET',
-      headers: { host: 'localhost:3000', origin: 'http://localhost:3000' },
+      headers: {
+        host: 'localhost:3000',
+        'x-agent-studio-org-slug': 'org-a',
+        origin: 'http://localhost:3000',
+      },
     });
 
     const res = await GET(req);
@@ -68,7 +77,11 @@ describe('GET /api/agents (BFF Tenant Proxy)', () => {
 
     const req = new NextRequest('http://localhost:3000/api/agents', {
       method: 'GET',
-      headers: { host: 'localhost:3000', origin: 'http://localhost:3000' },
+      headers: {
+        host: 'localhost:3000',
+        'x-agent-studio-org-slug': 'org-a',
+        origin: 'http://localhost:3000',
+      },
     });
 
     const res = await GET(req);
@@ -95,7 +108,11 @@ describe('GET /api/agents (BFF Tenant Proxy)', () => {
 
     const req = new NextRequest('http://localhost:3000/api/agents', {
       method: 'GET',
-      headers: { host: 'localhost:3000', origin: 'http://localhost:3000' },
+      headers: {
+        host: 'localhost:3000',
+        'x-agent-studio-org-slug': 'org-a',
+        origin: 'http://localhost:3000',
+      },
     });
 
     const res = await GET(req);
@@ -122,7 +139,11 @@ describe('POST /api/agents (BFF Tenant Proxy)', () => {
   it('rejects cross-origin requests with 403', async () => {
     const req = new NextRequest('http://localhost:3000/api/agents', {
       method: 'POST',
-      headers: { host: 'localhost:3000', origin: 'http://evil.com' },
+      headers: {
+        host: 'localhost:3000',
+        'x-agent-studio-org-slug': 'org-a',
+        origin: 'http://evil.com',
+      },
       body: JSON.stringify({ name: 'Test', slug: 'test' }),
     });
 
@@ -135,6 +156,7 @@ describe('POST /api/agents (BFF Tenant Proxy)', () => {
       method: 'POST',
       headers: {
         host: 'localhost:3000',
+        'x-agent-studio-org-slug': 'org-a',
         origin: 'http://evil.com',
         'x-forwarded-host': 'evil.com',
       },
@@ -153,7 +175,11 @@ describe('POST /api/agents (BFF Tenant Proxy)', () => {
 
     const req = new NextRequest('http://localhost:3000/api/agents', {
       method: 'POST',
-      headers: { host: 'localhost:3000', origin: 'http://localhost:3000' },
+      headers: {
+        host: 'localhost:3000',
+        'x-agent-studio-org-slug': 'org-a',
+        origin: 'http://localhost:3000',
+      },
       body: JSON.stringify({ name: 'Test', slug: 'test' }),
     });
 
@@ -176,7 +202,11 @@ describe('POST /api/agents (BFF Tenant Proxy)', () => {
 
     const req = new NextRequest('http://localhost:3000/api/agents', {
       method: 'POST',
-      headers: { host: 'localhost:3000', origin: 'http://localhost:3000' },
+      headers: {
+        host: 'localhost:3000',
+        'x-agent-studio-org-slug': 'org-a',
+        origin: 'http://localhost:3000',
+      },
       body: JSON.stringify({ name: 'Test', slug: 'test' }),
     });
 
@@ -201,7 +231,11 @@ describe('POST /api/agents (BFF Tenant Proxy)', () => {
 
     const req = new NextRequest('http://localhost:3000/api/agents', {
       method: 'POST',
-      headers: { host: 'localhost:3000', origin: 'http://localhost:3000' },
+      headers: {
+        host: 'localhost:3000',
+        'x-agent-studio-org-slug': 'org-a',
+        origin: 'http://localhost:3000',
+      },
       body: JSON.stringify({
         name: 'Spoofed Agent',
         slug: 'spoofed-agent',
@@ -237,7 +271,11 @@ describe('POST /api/agents (BFF Tenant Proxy)', () => {
 
     const req = new NextRequest('http://localhost:3000/api/agents', {
       method: 'POST',
-      headers: { host: 'localhost:3000', origin: 'http://localhost:3000' },
+      headers: {
+        host: 'localhost:3000',
+        'x-agent-studio-org-slug': 'org-a',
+        origin: 'http://localhost:3000',
+      },
       body: JSON.stringify({ name: 'Alpha', slug: 'alpha' }),
     });
 
@@ -281,7 +319,11 @@ describe('POST /api/agents (BFF Tenant Proxy)', () => {
 
     const req = new NextRequest('http://localhost:3000/api/agents', {
       method: 'POST',
-      headers: { host: 'localhost:3000', origin: 'http://localhost:3000' },
+      headers: {
+        host: 'localhost:3000',
+        'x-agent-studio-org-slug': 'org-a',
+        origin: 'http://localhost:3000',
+      },
       body: JSON.stringify({ name: 'Over Quota', slug: 'over-quota' }),
     });
 
@@ -317,7 +359,11 @@ describe('POST /api/agents (BFF Tenant Proxy)', () => {
 
     const req = new NextRequest('http://localhost:3000/api/agents', {
       method: 'POST',
-      headers: { host: 'localhost:3000', origin: 'http://localhost:3000' },
+      headers: {
+        host: 'localhost:3000',
+        'x-agent-studio-org-slug': 'org-a',
+        origin: 'http://localhost:3000',
+      },
       body: JSON.stringify({ name: 'Dup', slug: 'dup' }),
     });
 

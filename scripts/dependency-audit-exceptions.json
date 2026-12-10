@@ -1,0 +1,68 @@
+{
+  "$comment": "AUD-02 (DEC-082): advisories em aberto com justificativa e prazo. Qualquer advisory fora desta lista, ou com prazo vencido, falha o CI. Revisar ao atualizar vitest 4, drizzle-kit, typescript-eslint ou Zod.",
+  "exceptions": [
+    {
+      "id": "GHSA-mrhx-c7xc-m3w5",
+      "module": "zod",
+      "scope": "runtime",
+      "justification": "Zod 3.25.x é exigido pelos contratos atuais (DEC-081: sem migração indiscriminada para v4) e não há correção na linha 3. Mitigado pelo teto de corpo antes da validação: 64-256 KiB no BFF e 256 KiB na API (1 MiB só na ingestão de texto).",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-5gmw-xhrv-c9v3",
+      "module": "tinypool",
+      "scope": "dev-tooling",
+      "justification": "Só o executor de testes (vitest 3) usa; não entra em build nem runtime. Correção exige vitest 4 (troca de versão principal planejada).",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-85c8-ppgw-ccpr",
+      "module": "tinypool",
+      "scope": "dev-tooling",
+      "justification": "Idem GHSA-5gmw-xhrv-c9v3.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-82fw-gwwq-j7x9",
+      "module": "vitest",
+      "scope": "dev-tooling",
+      "justification": "Executor de testes local e de CI, sem servidor exposto; correção só no vitest 4.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-82fw-gwwq-j7x9",
+      "module": "@vitest/mocker",
+      "scope": "dev-tooling",
+      "justification": "Idem vitest.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-qxg6-89mg-rqv8",
+      "module": "@vitest/mocker",
+      "scope": "dev-tooling",
+      "justification": "Idem vitest.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-67mh-4wv8-2f99",
+      "module": "esbuild",
+      "scope": "dev-tooling",
+      "justification": "esbuild 0.18 dentro do drizzle-kit (geração de migrations); o servidor de desenvolvimento afetado nunca é iniciado.",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-g3hv-75wg-m249",
+      "module": "minimatch",
+      "scope": "dev-tooling",
+      "justification": "minimatch 10 dentro do typescript-eslint; padrões vêm só da configuração versionada. Correção só no minimatch 11 (fora da faixa aceita pelo parser).",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-c859-jr93-m5j4",
+      "module": "minimatch",
+      "scope": "dev-tooling",
+      "justification": "Idem GHSA-g3hv-75wg-m249.",
+      "reviewBy": "2027-03-31"
+    }
+  ]
+}

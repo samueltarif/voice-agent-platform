@@ -50,7 +50,11 @@ describe('BFF Agent Draft Publish Route (/api/agents/[agentId]/draft/publish)', 
         `http://localhost:3000/api/agents/${agentId}/draft/publish?versionId=${versionId}`,
         {
           method: 'POST',
-          headers: { origin: 'http://malicious-site.com', host: 'localhost:3000' },
+          headers: {
+            origin: 'http://malicious-site.com',
+            host: 'localhost:3000',
+            'x-agent-studio-org-slug': 'org-alpha',
+          },
         },
       );
 
@@ -72,7 +76,11 @@ describe('BFF Agent Draft Publish Route (/api/agents/[agentId]/draft/publish)', 
         `http://localhost:3000/api/agents/${agentId}/draft/publish?versionId=${versionId}`,
         {
           method: 'POST',
-          headers: { host: 'localhost:3000' },
+          headers: {
+            host: 'localhost:3000',
+            'x-agent-studio-org-slug': 'org-alpha',
+            origin: 'http://localhost:3000',
+          },
         },
       );
 
@@ -90,7 +98,11 @@ describe('BFF Agent Draft Publish Route (/api/agents/[agentId]/draft/publish)', 
         `http://localhost:3000/api/agents/${agentId}/draft/publish?versionId=${versionId}`,
         {
           method: 'POST',
-          headers: { host: 'localhost:3000' },
+          headers: {
+            host: 'localhost:3000',
+            'x-agent-studio-org-slug': 'org-alpha',
+            origin: 'http://localhost:3000',
+          },
         },
       );
 
@@ -111,7 +123,11 @@ describe('BFF Agent Draft Publish Route (/api/agents/[agentId]/draft/publish)', 
           `http://localhost:3000/api/agents/${agentId}/draft/publish?versionId=${versionId}`,
           {
             method: 'POST',
-            headers: { host: 'localhost:3000' },
+            headers: {
+              host: 'localhost:3000',
+              'x-agent-studio-org-slug': 'org-alpha',
+              origin: 'http://localhost:3000',
+            },
           },
         );
 
@@ -125,7 +141,11 @@ describe('BFF Agent Draft Publish Route (/api/agents/[agentId]/draft/publish)', 
     it('rejects when versionId is missing', async () => {
       const req = new NextRequest(`http://localhost:3000/api/agents/${agentId}/draft/publish`, {
         method: 'POST',
-        headers: { host: 'localhost:3000' },
+        headers: {
+          host: 'localhost:3000',
+          'x-agent-studio-org-slug': 'org-alpha',
+          origin: 'http://localhost:3000',
+        },
       });
 
       const res = await POST(req, routeParams);
@@ -153,7 +173,11 @@ describe('BFF Agent Draft Publish Route (/api/agents/[agentId]/draft/publish)', 
           `http://localhost:3000/api/agents/${agentId}/draft/publish?versionId=${versionId}`,
           {
             method: 'POST',
-            headers: { host: 'localhost:3000' },
+            headers: {
+              host: 'localhost:3000',
+              'x-agent-studio-org-slug': 'org-alpha',
+              origin: 'http://localhost:3000',
+            },
           },
         );
 

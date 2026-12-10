@@ -1,6 +1,7 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import type { ApiDependencies } from './composition/agent-dependencies.js';
 import { requestIdMiddleware, getRequestId } from './http/request-id.js';
+import { defaultBodyLimit } from './http/default-body-limit.js';
 import { openApiDefaultHook, createApiErrorHandler } from './http/error-handler.js';
 import { registerHealthRoutes } from './routes/health-routes.js';
 import { registerAgentReadRoutes } from './routes/agent-read-routes.js';
@@ -111,6 +112,9 @@ export function createApp(deps: ApiDependencies): OpenAPIHono {
 
   // 5. Asymmetric bootstrap authentication for user-scoped routes
   app.use('/v1/me/*', bootstrapAuthMiddleware(deps.bootstrapVerifier));
+
+  // 5b. Teto de corpo DEPOIS da autenticação e antes de qualquer leitura (AGY-08)
+  app.use('/v1/*', defaultBodyLimit());
 
   // 6. Mount feature routes
   registerAgentReadRoutes(app, deps);

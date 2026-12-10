@@ -1,4 +1,15 @@
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
+
+/**
+ * `next start` roda em NODE_ENV=production: desde o AUD-01 (DEC-082) o web
+ * recusa o segredo e o banco padrão de desenvolvimento. Este ensaio local usa
+ * um segredo aleatório efêmero e exige DATABASE_URL explícita no ambiente.
+ */
+const bootDatabaseUrl = process.env.DATABASE_URL;
+if (!bootDatabaseUrl) {
+  console.error('[TEST-BOOT] Defina DATABASE_URL (banco local descartável) antes do ensaio.');
+  process.exit(1);
+}
 import { spawn, execSync } from 'node:child_process';
 
 function killProcessTree(proc) {
@@ -52,7 +63,7 @@ try {
     env: {
       ...process.env,
       PORT: '3001',
-      DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/voice_agent_dev',
+      DATABASE_URL: bootDatabaseUrl,
       INTERNAL_SERVICE_PUBLIC_JWKS: JSON.stringify(publicJwks),
     },
     stdio: ['ignore', 'ignore', 'pipe'],
@@ -65,9 +76,9 @@ try {
     env: {
       ...process.env,
       PORT: '3000',
-      DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/voice_agent_dev',
+      DATABASE_URL: bootDatabaseUrl,
       BETTER_AUTH_URL: 'http://localhost:3000',
-      BETTER_AUTH_SECRET: 'development-insecure-secret-minimum-32-characters-required!',
+      BETTER_AUTH_SECRET: randomBytes(48).toString('base64url'),
       INTERNAL_SERVICE_PRIVATE_JWK: JSON.stringify(privateJwk),
       INTERNAL_SERVICE_API_URL: 'http://localhost:3001',
     },

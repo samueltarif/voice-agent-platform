@@ -9,3 +9,17 @@ allowBuilds:
 # (opcional) nunca é instalado nem carregado.
 ignoredOptionalDependencies:
   - '@napi-rs/canvas'
+
+# AUD-02 (DEC-082): o Next 15 fixa postcss 8.4.31, afetado por
+# GHSA-6g55-p6wh-862q, GHSA-r28c-9q8g-f849, GHSA-fxqj-rqcc-2cmp e
+# GHSA-qx2v-qp2m-jg93 (e source-map-js GHSA-68fv-2mgg-jv7q). A 8.5.x é
+# compatível; remover quando o Next trouxer a versão corrigida.
+# Ferramentas de teste (vite 7.3.x e source-map-js) na mesma linha de versão:
+# GHSA-587h-7wmj-h5pm, GHSA-698v-4r3x-3vcv, GHSA-r825-w8mm-5pxw,
+# GHSA-9jrq-w75r-8gcw, GHSA-rq7h-c2jc-7f22 e GHSA-68fv-2mgg-jv7q.
+overrides:
+  'next>postcss': 8.5.34
+  'vite@>=7.0.0 <7.3.7': 7.3.8
+  'source-map-js@<1.2.2': ^1.2.2
+  # ESLint: cross-spawn GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f.
+  'cross-spawn@>=7.0.0 <7.1.1': 7.1.2

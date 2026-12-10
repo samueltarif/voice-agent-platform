@@ -1,96 +1,68 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createDraftHttpBodySchema, updateDraftHttpBodySchema } from '@voice-agent/contracts';
-import { getServerOrganizationContext } from '../../../../../lib/organization/server-organization-context.js';
-import { getInternalApiClient } from '../../../../../lib/api/api-client-factory.js';
-import { TenantApiClient } from '../../../../../lib/api/tenant-api-client.js';
-import { isSameOriginRequest } from '../../is-same-origin-request.js';
 import { canEditAgent } from '../../../../../features/agents/agent-permissions.js';
 import { DEFAULT_AGENT_CONFIGURATION_V1 } from '../../../../../features/agents/agent-default-configuration.js';
 import { mapDraftApiError } from './draft-error-response.js';
 import { internalApiPath, uuidRouteSegment } from '../../../../../lib/api/internal-api-path.js';
+import {
+  readAgentStudioJson,
+  resolveAgentStudioTenant,
+  type AgentStudioTenant,
+} from '../../agent-studio-guard.js';
 
 interface RouteContext {
   params: Promise<{ agentId: string }>;
 }
 
-function checkOrgAuthorization(result: Awaited<ReturnType<typeof getServerOrganizationContext>>) {
-  if (result.status === 'UNAUTHENTICATED') {
-    return NextResponse.json({ error: 'Sessão não autenticada.' }, { status: 401 });
-  }
-  if (result.status !== 'RESOLVED' || !result.context || !result.user) {
-    return NextResponse.json({ error: 'Acesso não autorizado.' }, { status: 403 });
-  }
-  if (!canEditAgent(result.context.role)) {
-    return NextResponse.json(
-      { error: 'Permissão insuficiente para gerenciar rascunhos.', code: 'FORBIDDEN' },
-      { status: 403 },
-    );
-  }
-  return null;
+const DRAFT_ACCESS = {
+  canAccess: canEditAgent,
+  forbiddenMessage: 'Permissão insuficiente para gerenciar rascunhos.',
+};
+
+function validationError(message: string | undefined): NextResponse {
+  return NextResponse.json(
+    { error: message ?? 'Dados inválidos.', code: 'VALIDATION_ERROR' },
+    { status: 400 },
+  );
 }
 
-async function resolveTenantClient(req: NextRequest) {
-  if (!isSameOriginRequest(req)) {
-    return {
-      error: NextResponse.json({ error: 'Origem da requisição não autorizada.' }, { status: 403 }),
-    };
-  }
-
-  const requestId = req.headers.get('x-request-id') ?? undefined;
-  const result = await getServerOrganizationContext(requestId !== undefined ? { requestId } : {});
-  const authError = checkOrgAuthorization(result);
-  if (authError || !result.context || !result.user) {
-    return {
-      error: authError ?? NextResponse.json({ error: 'Acesso não autorizado.' }, { status: 403 }),
-    };
-  }
-
-  const internalClient = getInternalApiClient();
-  const tenantClient = new TenantApiClient(internalClient, result.context, result.user.id);
-
-  return { tenantClient, requestId };
+function requireVersionId(req: NextRequest): string | NextResponse {
+  const versionId = req.nextUrl.searchParams.get('versionId');
+  return versionId ?? validationError('Parâmetro versionId é obrigatório na query string.');
 }
 
 async function parseCreateDraftBody(req: NextRequest) {
-  const text = await req.text();
-  if (text.trim().length === 0) {
-    return { data: { configuration: DEFAULT_AGENT_CONFIGURATION_V1 } };
-  }
-  const parsed = JSON.parse(text);
+  const raw = await readAgentStudioJson(req);
+  if (!raw.ok) return { error: raw.response };
+  if (raw.empty) return { data: { configuration: DEFAULT_AGENT_CONFIGURATION_V1 } };
+  const body = (raw.value ?? {}) as Record<string, unknown>;
   const validated = createDraftHttpBodySchema.safeParse({
-    ...parsed,
-    configuration: parsed.configuration ?? DEFAULT_AGENT_CONFIGURATION_V1,
+    ...body,
+    configuration: body['configuration'] ?? DEFAULT_AGENT_CONFIGURATION_V1,
   });
-  if (!validated.success) {
-    return {
-      error: NextResponse.json(
-        {
-          error: validated.error.issues[0]?.message ?? 'Dados inválidos.',
-          code: 'VALIDATION_ERROR',
-        },
-        { status: 400 },
-      ),
-    };
-  }
+  if (!validated.success) return { error: validationError(validated.error.issues[0]?.message) };
   return { data: validated.data };
 }
 
+function withRequestId(tenant: AgentStudioTenant) {
+  return tenant.requestId ? { requestId: tenant.requestId } : {};
+}
+
 export async function POST(req: NextRequest, { params }: RouteContext): Promise<NextResponse> {
-  const resolved = await resolveTenantClient(req);
-  if ('error' in resolved) return resolved.error;
+  const tenant = await resolveAgentStudioTenant(req, DRAFT_ACCESS);
+  if (tenant instanceof NextResponse) return tenant;
 
   const parsedBody = await parseCreateDraftBody(req);
   if ('error' in parsedBody) return parsedBody.error;
 
   const { agentId } = await params;
   try {
-    const draft = await resolved.tenantClient.request({
+    const draft = await tenant.tenantClient.request({
       method: 'POST',
       path: internalApiPath`/v1/agents/${uuidRouteSegment(agentId)}/drafts`,
       body: parsedBody.data,
-      ...(resolved.requestId ? { requestId: resolved.requestId } : {}),
+      ...withRequestId(tenant),
     });
-
     return NextResponse.json(draft, { status: 201 });
   } catch (error) {
     return mapDraftApiError(error);
@@ -98,39 +70,25 @@ export async function POST(req: NextRequest, { params }: RouteContext): Promise<
 }
 
 export async function PATCH(req: NextRequest, { params }: RouteContext): Promise<NextResponse> {
-  const resolved = await resolveTenantClient(req);
-  if ('error' in resolved) return resolved.error;
+  const tenant = await resolveAgentStudioTenant(req, DRAFT_ACCESS);
+  if (tenant instanceof NextResponse) return tenant;
+
+  const versionId = requireVersionId(req);
+  if (versionId instanceof NextResponse) return versionId;
+
+  const raw = await readAgentStudioJson(req);
+  if (!raw.ok) return raw.response;
+  const validated = updateDraftHttpBodySchema.safeParse(raw.value);
+  if (!validated.success) return validationError(validated.error.issues[0]?.message);
 
   const { agentId } = await params;
-  const versionId = req.nextUrl.searchParams.get('versionId');
-
-  if (!versionId) {
-    return NextResponse.json(
-      { error: 'Parâmetro versionId é obrigatório na query string.', code: 'VALIDATION_ERROR' },
-      { status: 400 },
-    );
-  }
-
   try {
-    const json = await req.json().catch(() => null);
-    const validated = updateDraftHttpBodySchema.safeParse(json);
-    if (!validated.success) {
-      return NextResponse.json(
-        {
-          error: validated.error.issues[0]?.message ?? 'Dados inválidos.',
-          code: 'VALIDATION_ERROR',
-        },
-        { status: 400 },
-      );
-    }
-
-    const updated = await resolved.tenantClient.request({
+    const updated = await tenant.tenantClient.request({
       method: 'PATCH',
       path: internalApiPath`/v1/agents/${uuidRouteSegment(agentId)}/drafts/${uuidRouteSegment(versionId)}`,
       body: validated.data,
-      ...(resolved.requestId ? { requestId: resolved.requestId } : {}),
+      ...withRequestId(tenant),
     });
-
     return NextResponse.json(updated, { status: 200 });
   } catch (error) {
     return mapDraftApiError(error);
@@ -138,26 +96,19 @@ export async function PATCH(req: NextRequest, { params }: RouteContext): Promise
 }
 
 export async function DELETE(req: NextRequest, { params }: RouteContext): Promise<NextResponse> {
-  const resolved = await resolveTenantClient(req);
-  if ('error' in resolved) return resolved.error;
+  const tenant = await resolveAgentStudioTenant(req, DRAFT_ACCESS);
+  if (tenant instanceof NextResponse) return tenant;
+
+  const versionId = requireVersionId(req);
+  if (versionId instanceof NextResponse) return versionId;
 
   const { agentId } = await params;
-  const versionId = req.nextUrl.searchParams.get('versionId');
-
-  if (!versionId) {
-    return NextResponse.json(
-      { error: 'Parâmetro versionId é obrigatório na query string.', code: 'VALIDATION_ERROR' },
-      { status: 400 },
-    );
-  }
-
   try {
-    const result = await resolved.tenantClient.request({
+    const result = await tenant.tenantClient.request({
       method: 'DELETE',
       path: internalApiPath`/v1/agents/${uuidRouteSegment(agentId)}/drafts/${uuidRouteSegment(versionId)}`,
-      ...(resolved.requestId ? { requestId: resolved.requestId } : {}),
+      ...withRequestId(tenant),
     });
-
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
     return mapDraftApiError(error);

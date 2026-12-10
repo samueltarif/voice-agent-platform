@@ -401,6 +401,8 @@ Os relatórios ficam fora do repositório. As descrições dos achados AGY abaix
 
 ### 12.1 Antes das PRs funcionais do Bloco 2
 
+> **Status (10/12/2026, DEC-082):** a #187 foi integrada (merge `69e46f3`). A PR de manutenção preventiva + CI mínimo foi implementada e está **aberta para aprovação**. O plano de staging (D-07) foi proposto em `docs/plans/STAGING_UPDATE_PLAN_D07.md`, sem execução. O Bloco 2 funcional continua **não autorizado**.
+
 | Entrega | Conteúdo | Critério de aceite |
 | :- | :- | :- |
 | **PR #187** (D-01) | Harness, consolidação documental, AGY-09 (PowerShell 5.1), riscos confirmados de AGY-15 | Gates Linux e Windows no HEAD final; merge só com autorização |

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
-import { isSameOriginRequest } from './is-same-origin-request.js';
+import { isSameOriginRequest } from './same-origin-request.js';
 
 describe('isSameOriginRequest', () => {
   const originalEnv = { ...process.env };
@@ -145,6 +145,59 @@ describe('isSameOriginRequest', () => {
         headers: { host: 'localhost:3000', 'sec-fetch-site': 'cross-site' },
       });
       expect(isSameOriginRequest(req)).toBe(false);
+    });
+  });
+
+  describe('AGY-05: mutações exigem Origin', () => {
+    it.each(['POST', 'PATCH', 'PUT', 'DELETE'])('recusa %s sem Origin', (method) => {
+      const req = new NextRequest('http://localhost:3000/api/agents', {
+        method,
+        headers: { host: 'localhost:3000', 'sec-fetch-site': 'same-origin' },
+      });
+      expect(isSameOriginRequest(req)).toBe(false);
+    });
+
+    it('aceita POST com Origin igual ao Host', () => {
+      const req = new NextRequest('http://localhost:3000/api/agents', {
+        method: 'POST',
+        headers: { host: 'localhost:3000', origin: 'http://localhost:3000' },
+      });
+      expect(isSameOriginRequest(req)).toBe(true);
+    });
+  });
+
+  describe('AGY-05: produção usa só a lista configurada (Host e X-Forwarded-Host ignorados)', () => {
+    const prod = {
+      NODE_ENV: 'production',
+      BETTER_AUTH_URL: 'https://app.vap.example.com.br',
+    } as NodeJS.ProcessEnv;
+
+    it('aceita a origem configurada mesmo atrás de proxy com Host interno', () => {
+      const req = new NextRequest('http://10.0.0.5:3000/api/agents', {
+        method: 'POST',
+        headers: { host: '10.0.0.5:3000', origin: 'https://app.vap.example.com.br' },
+      });
+      expect(isSameOriginRequest(req, prod)).toBe(true);
+    });
+
+    it('recusa origem forjada que coincide com Host e X-Forwarded-Host forjados', () => {
+      const req = new NextRequest('https://attacker.example/api/agents', {
+        method: 'POST',
+        headers: {
+          host: 'attacker.example',
+          'x-forwarded-host': 'attacker.example',
+          origin: 'https://attacker.example',
+        },
+      });
+      expect(isSameOriginRequest(req, prod)).toBe(false);
+    });
+
+    it('não aceita loopback em produção sem configuração explícita', () => {
+      const req = new NextRequest('http://localhost:3000/api/agents', {
+        method: 'POST',
+        headers: { host: 'localhost:3000', origin: 'http://localhost:3000' },
+      });
+      expect(isSameOriginRequest(req, prod)).toBe(false);
     });
   });
 });
