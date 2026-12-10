@@ -9,7 +9,9 @@ export async function register(): Promise<void> {
   try {
     resolveAuthRuntimeConfig(process.env);
   } catch (error) {
-    console.error(error instanceof Error ? error.message : 'Configuração de autenticação inválida.');
+    console.error(
+      error instanceof Error ? error.message : 'Configuração de autenticação inválida.',
+    );
     process.exit(1);
   }
 }
