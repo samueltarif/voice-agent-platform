@@ -8,6 +8,8 @@ import {
 import { switchOrganizationService } from '../../../../lib/organization/switch-organization-service.js';
 import { isSameOriginRequest } from '../../../../lib/http/same-origin-request.js';
 import { readBoundedBody } from '../../bounded-body.js';
+import { rejectIfRateLimited } from '../../../../lib/http/rate-limit-response.js';
+import { ORG_SWITCH_RATE_LIMIT } from '../../../../lib/http/fixed-window-rate-limiter.js';
 
 /** Corpo mínimo ({ slug }); acima disso → 413 sem bufferizar (AGY-08). */
 const SWITCH_BODY_MAX_BYTES = 1024;
@@ -92,6 +94,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       { status: 401 },
     );
   }
+
+  // Por usuário (não há organização ativa confiável durante a troca).
+  const limited = rejectIfRateLimited(`org-switch:${userId}`, ORG_SWITCH_RATE_LIMIT);
+  if (limited) return limited;
 
   const bodyResult = await extractJsonBody(req);
   if (!bodyResult.ok) {

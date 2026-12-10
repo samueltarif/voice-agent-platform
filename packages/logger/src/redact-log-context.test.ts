@@ -23,6 +23,18 @@ describe('redação de logs (AGY-06)', () => {
     });
     expect(Object.values(out['nested']!)).toEqual([REDACTED, REDACTED, REDACTED, REDACTED]);
     expect(out['sessionToken']).toBe(REDACTED);
+    const suffixed = redactLogValue({
+      'openai-api-key': 'k1',
+      twilio_api_key: 'k2',
+      'x-elevenlabs-api-key': 'k3',
+      apiKeyId: 'id-publico',
+    }) as Record<string, unknown>;
+    expect(suffixed).toEqual({
+      'openai-api-key': REDACTED,
+      twilio_api_key: REDACTED,
+      'x-elevenlabs-api-key': REDACTED,
+      apiKeyId: 'id-publico',
+    });
   });
 
   it('mascara segredos e dados pessoais dentro de textos livres', () => {

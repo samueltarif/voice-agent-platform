@@ -11,7 +11,13 @@ import { APIError, createAuthMiddleware } from 'better-auth/api';
 export const PUBLIC_SIGN_UP_DISABLED_CODE = 'PUBLIC_SIGN_UP_DISABLED';
 
 export function isPublicSignUpAttempt(path: string, hasHttpRequest: boolean): boolean {
-  return hasHttpRequest && (path === '/sign-up' || path.startsWith('/sign-up/'));
+  if (!hasHttpRequest) return false;
+  // Normalização defensiva: caixa, barras repetidas e barra final.
+  const normalized = path
+    .toLowerCase()
+    .replace(/\/{2,}/g, '/')
+    .replace(/\/+$/, '');
+  return normalized === '/sign-up' || normalized.startsWith('/sign-up/');
 }
 
 export const blockPublicSignUp = createAuthMiddleware(async (ctx) => {

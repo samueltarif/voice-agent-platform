@@ -20,6 +20,12 @@ describe('resolveApiBodyLimit (AGY-08)', () => {
       KNOWLEDGE_INGEST_API_MAX_BODY_BYTES,
     );
     expect(resolveApiBodyLimit('PATCH', '/v1/knowledge/documents/1')).toBe(
+      KNOWLEDGE_INGEST_API_MAX_BODY_BYTES,
+    );
+    expect(resolveApiBodyLimit('PUT', '/v1/knowledge/documents/1/agent')).toBe(
+      DEFAULT_API_BODY_MAX_BYTES,
+    );
+    expect(resolveApiBodyLimit('POST', '/v1/knowledge/documents/1/archive')).toBe(
       DEFAULT_API_BODY_MAX_BYTES,
     );
     expect(resolveApiBodyLimit('post', '/v1/agents')).toBe(DEFAULT_API_BODY_MAX_BYTES);

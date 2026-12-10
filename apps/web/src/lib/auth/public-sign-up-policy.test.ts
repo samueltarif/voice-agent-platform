@@ -7,6 +7,12 @@ describe('política de cadastro público (AUD-07)', () => {
     expect(isPublicSignUpAttempt('/sign-up', true)).toBe(true);
   });
 
+  it('normaliza caixa, barras repetidas e barra final', () => {
+    for (const path of ['/SIGN-UP/email', '//sign-up//email', '/sign-up/', '/Sign-Up']) {
+      expect(isPublicSignUpAttempt(path, true)).toBe(true);
+    }
+  });
+
   it('preserva o provisionamento no servidor (sem requisição HTTP)', () => {
     expect(isPublicSignUpAttempt('/sign-up/email', false)).toBe(false);
   });

@@ -127,4 +127,38 @@ describe('BFF knowledge management routes (DEC-054)', () => {
     expect(payload.error).toContain('fixado a uma versão publicada');
     expect(payload.error).not.toContain('raw');
   });
+
+  describe('edição de documento grande (P1 da revisão da #188)', () => {
+    // 200 000 caracteres de 3 bytes em UTF-8 (~600 KB), com acentos e emoji BMP.
+    const bigUnicode = 'ação✓€'.repeat(40_000).slice(0, 200_000);
+
+    it('aceita rawText no teto do contrato, com Unicode, e repassa o texto íntegro', async () => {
+      const body = { expectedUpdatedAt: STAMP, rawText: bigUnicode };
+      expect(JSON.stringify(body).length).toBeGreaterThan(200_000);
+      const res = await PATCH(req(BASE, 'PATCH', body), params());
+      expect(res.status).toBe(200);
+      const sent = tenantRequest.mock.calls[0]![0] as { body: { rawText: string } };
+      expect(sent.body.rawText).toBe(bigUnicode);
+    });
+
+    it('recusa rawText acima do contrato (400) e corpo acima do transporte (413), sem chamar a API', async () => {
+      const overContract = { expectedUpdatedAt: STAMP, rawText: 'a'.repeat(200_001) };
+      expect((await PATCH(req(BASE, 'PATCH', overContract), params())).status).toBe(400);
+      const overTransport = { expectedUpdatedAt: STAMP, rawText: 'a'.repeat(1024 * 1024 + 1) };
+      expect((await PATCH(req(BASE, 'PATCH', overTransport), params())).status).toBe(413);
+      expect(tenantRequest).not.toHaveBeenCalled();
+    });
+
+    it('autenticação e papel continuam antes da leitura do corpo', async () => {
+      const huge = { expectedUpdatedAt: STAMP, rawText: 'a'.repeat(2 * 1024 * 1024) };
+      vi.mocked(serverOrgContext.getServerOrganizationContext).mockResolvedValueOnce(org('VIEWER'));
+      expect((await PATCH(req(BASE, 'PATCH', huge), params())).status).toBe(403);
+      vi.mocked(serverOrgContext.getServerOrganizationContext).mockResolvedValueOnce({
+        status: 'UNAUTHENTICATED',
+        availableOrganizations: [],
+      } as unknown as Ctx);
+      expect((await PATCH(req(BASE, 'PATCH', huge), params())).status).toBe(401);
+      expect(tenantRequest).not.toHaveBeenCalled();
+    });
+  });
 });

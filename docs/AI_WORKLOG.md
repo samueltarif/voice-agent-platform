@@ -19966,3 +19966,34 @@ Todas as afirmações sobre o provedor TypeSafe foram auditadas individualmente 
   - **D-07:** `docs/plans/STAGING_UPDATE_PLAN_D07.md`, só plano.
 - **TESTES NOVOS:** configuração (18), política de cadastro (4 + integração HTTP), origem (+9), limitador (3), cabeçalhos (3), guarda do Agent Studio (7), `agentStudioFetch` (2), JSON limitado (2), troca de organização (2), limite das operações (1), teto da API (3 + 2 HTTP), redação (4 + 1 no logger).
 - **NÃO FEITO:** Bloco 2 funcional, ligações, créditos, agentes externos, NUM-0, Knowledge v2, bancos persistentes, migrations, relatórios do operador.
+
+## 2026-12-10 — PR #188: correções da revisão independente (3 P1, 2 P2) — Claude
+
+- **P1, edição de documento grande:** o PATCH de documento ficava em 64 KiB no BFF e 256 KiB na API, mas o contrato admite `rawText` de 200 000 caracteres.
+  - Agora usa 1 MiB no BFF e 1 MiB + 64 KiB na API; as demais rotas mantêm seus limites.
+  - Testes: 200 000 caracteres Unicode de 3 bytes chegam íntegros; 200 001 caracteres → 400; corpo acima do transporte → 413; autenticação e papel continuam antes da leitura.
+- **P1, verificador de dependências:**
+  - entrada portável com `fileURLToPath` + `path.win32`/`path.posix` (letra de unidade, barras e caixa);
+  - falha fechada com código 2 para falha operacional: subprocesso, timeout de 180 s, sinal, código diferente de 0/1, JSON inválido, `report.error`, formato fora do contrato ou código incompatível com os advisories;
+  - o código 1 do `pnpm audit` só é aceito quando há advisories.
+  - `scripts/check-dependency-audit.test.mjs` (10 testes, `pnpm test:scripts`, dentro do `pnpm check`).
+  - Comprovação de ponta a ponta: `PNPM_CONFIG_REGISTRY=http://127.0.0.1:9/` → código 2 ("FALHA OPERACIONAL"), nunca aprovação.
+- **P1 documental, plano D-07:**
+  - hashes e `created_at` das 18 migrations;
+  - dados de staging não presumidos descartáveis; recriação só com confirmação dos dados e autorização expressa;
+  - nenhuma suíte de testes no staging real sem comprovação de efeitos e isolamento;
+  - RTO só medido;
+  - antes da B2-7, sem bloquear os grupos offline;
+  - nenhuma operação no Neon autorizada.
+- **P2, profundidade JSON** (≤ 32, recusada antes do Zod): `operations-bff.ts` (`parseJsonBody`) e `knowledge/read-bounded-json-body.ts`. Testes de JSON legítimo, profundo e inválido; o schema não é chamado.
+- **P2, limites de requisição:** `rejectIfRateLimited`.
+  - Ingestão de documento: 10/min por organização e usuário.
+  - Arquivamento: 60/min.
+  - Troca de organização: 20/min por usuário.
+  - Testes de uso normal, de excedente (429 com `Retry-After`) e de isolamento entre usuários e organizações. Mutação conferida: sem o limite da troca de organização, o teste falha.
+- **Ressalvas incorporadas** (triviais, com teste):
+  - normalização das rotas de cadastro;
+  - redação de chaves com sufixo `api-key`;
+  - 5xx da Base de Conhecimento com status preservado e texto genérico.
+  - As demais ficaram registradas em `docs/SECURITY.md` §12, com o marco de cada uma.
+- **NÃO FEITO:** merge, Bloco 2, bancos persistentes, Neon, migrations, ligações, fixtures reais.

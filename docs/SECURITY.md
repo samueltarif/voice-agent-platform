@@ -292,10 +292,24 @@ Controles em vigor no web (BFF) e na API. **Não liberam a exposição pública*
 | Configuração de autenticação (AUD-01) | `apps/web/src/lib/auth/auth-runtime-config.ts`, `src/instrumentation.ts` | Em produção, o boot falha se `BETTER_AUTH_SECRET` estiver ausente, curto, conhecido ou com baixa entropia, se `DATABASE_URL` estiver ausente ou for o banco local, ou se `BETTER_AUTH_URL` não usar HTTPS (HTTP só em loopback). O build não lê segredos. Mensagens citam só o nome da variável. |
 | Cadastro público (AUD-07/D-10) | `public-sign-up-policy.ts` | `/sign-up/*` por HTTP → 403 `PUBLIC_SIGN_UP_DISABLED`. Contas só por provisionamento no servidor. |
 | Limites de autenticação (AUD-08) | Better Auth `rateLimit` | Sempre ativo; login 5/min, cadastro 3/min, redefinição de senha 3/5 min. O IP vem do primeiro cabeçalho confiável (`x-forwarded-for`); atrás de proxy, ele deve sobrescrever esse cabeçalho. |
-| Limites do BFF (AUD-08) | `fixed-window-rate-limiter.ts` | Por usuário e organização resolvidos no servidor: mutações 60/min; extração, conversa simulada e prévias de busca 10/min. Em memória por instância (o limite distribuído fica para o §11). |
+| Limites do BFF (AUD-08) | `fixed-window-rate-limiter.ts` | Por usuário e organização resolvidos no servidor: mutações 60/min (inclusive arquivar documento); ingestão de documento, extração, conversa simulada e prévias de busca 10/min; troca de organização 20/min por usuário. Em memória por instância (o limite distribuído fica para o §11). |
 | Cabeçalhos (AUD-08) | `security-headers.mjs` | CSP (`frame-ancestors 'none'`, `base-uri`, `form-action`, `object-src`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP; HSTS em produção; sem `X-Powered-By`. O `script-src` com nonce fica para a exposição pública. |
 | Origem (AGY-05) | `lib/http/same-origin-request.ts` | Verificação única do BFF. Em produção, só a lista configurada vale (`BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`, `APP_URL`, `TRUSTED_HOSTS`); `Host` e `X-Forwarded-Host` são ignorados. Mutação sem `Origin` é recusada. |
 | Organização da tela (AGY-05) | Agent Studio, operações, Base de Conhecimento | Mutações declaram a organização exibida; divergência da ativa → 409 `ORG_CONTEXT_MISMATCH`. |
 | Logs e erros (AGY-06) | `@voice-agent/logger` `redactLogValue` | O logger da API redige campos sensíveis por chave e, por valor, Bearer/Basic, JWT, PEM, credenciais e parâmetros sensíveis em URL, e-mails e telefones E.164. 5xx e falhas de rede nunca repassam mensagem interna ao cliente. |
-| Corpos (AGY-08) | API `default-body-limit.ts`; BFF `bounded-body.ts` | Teto depois da autenticação em toda rota `/v1/*` (256 KiB; ingestão de texto 1 MiB + 64 KiB; arquivo e CSV com teto próprio). No BFF, corpo lido só depois do acesso, sempre limitado, com profundidade JSON ≤ 32. Mitiga o GHSA-mrhx-c7xc-m3w5 do Zod 3. |
+| Corpos (AGY-08) | API `default-body-limit.ts`; BFF `bounded-body.ts` | Teto depois da autenticação em toda rota `/v1/*` (256 KiB; ingestão e edição de texto de documento 1 MiB + 64 KiB; arquivo e CSV com teto próprio). No BFF, corpo lido só depois do acesso, sempre limitado (edição de documento 1 MiB), com profundidade JSON ≤ 32 em todos os leitores (Agent Studio, operações e Base de Conhecimento). Mitiga o GHSA-mrhx-c7xc-m3w5 do Zod 3. |
 | Dependências (AUD-02) | `pnpm check:dependencies` | Falha em advisory novo ou exceção vencida (`scripts/dependency-audit-exceptions.json`). |
+
+**Ressalvas não bloqueantes (revisão independente da #188, 10/12/2026):**
+
+| Ressalva | Marco |
+| :- | :- |
+| Limite de requisições distribuído para várias réplicas | Exposição pública (§11) |
+| Confiança nos cabeçalhos encaminhados pelo proxy (`x-forwarded-for` do Better Auth) | B2-7 (montagem supervisionada) |
+| Consistência entre esquema HTTPS e configuração de origens confiáveis | B2-7 |
+| Validação adicional da configuração de autenticação (ex.: domínio de `BETTER_AUTH_URL` igual ao das origens) | B2-7 |
+| Aviso visual de conflito de organização (409) na interface | Bloco 2, marco de interface |
+| Normalização defensiva das rotas de cadastro | **Incorporada** (caixa, barras repetidas, barra final) |
+| Redação de chaves com sufixo `api-key` | **Incorporada** |
+| Erros 502/503/504 na Base de Conhecimento sem mensagem interna | **Incorporada** (status preservado, texto genérico) |
+

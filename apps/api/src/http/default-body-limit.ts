@@ -18,13 +18,18 @@ const OWN_LIMIT_PATHS = [
   /^\/v1\/contact-lists\/[^/]+\/imports\/?$/,
 ];
 
+/** Ingestão (POST) e edição (PATCH) aceitam `rawText` de até 200 000 caracteres. */
+function isKnowledgeTextWrite(method: string, path: string): boolean {
+  if (method === 'POST') return /^\/v1\/knowledge\/documents\/?$/.test(path);
+  return method === 'PATCH' && /^\/v1\/knowledge\/documents\/[^/]+\/?$/.test(path);
+}
+
 export function resolveApiBodyLimit(method: string, path: string): number | null {
   if (SAFE_METHODS.has(method.toUpperCase())) return null;
   if (OWN_LIMIT_PATHS.some((pattern) => pattern.test(path))) return null;
-  if (method.toUpperCase() === 'POST' && /^\/v1\/knowledge\/documents\/?$/.test(path)) {
-    return KNOWLEDGE_INGEST_API_MAX_BODY_BYTES;
-  }
-  return DEFAULT_API_BODY_MAX_BYTES;
+  return isKnowledgeTextWrite(method.toUpperCase(), path)
+    ? KNOWLEDGE_INGEST_API_MAX_BODY_BYTES
+    : DEFAULT_API_BODY_MAX_BYTES;
 }
 
 const limiters = new Map<number, MiddlewareHandler>();

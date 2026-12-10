@@ -13,7 +13,7 @@ export const REDACTED = '[REDACTED]';
 const SENSITIVE_KEY =
   /^(authorization|proxy-authorization|cookie|set-cookie|x-twilio-signature|x-api-key|api[-_]?key|apikey|token|access[-_]?token|refresh[-_]?token|id[-_]?token|session[-_]?token|secret|client[-_]?secret|password|passwd|pwd|private[-_]?key|privatekey|jwk|jwks|signature|dsn|database[-_]?url|connection[-_]?string|connectionstring|credentials?)$/i;
 const SENSITIVE_KEY_SUFFIX =
-  /(token|secret|password|passwd|apikey|api_key|privatekey|private_key|signature|dsn)$/i;
+  /(token|secret|password|passwd|api[-_]?key|private[-_]?key|signature|dsn)$/i;
 
 const VALUE_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)/g, REDACTED],

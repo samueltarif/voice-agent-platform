@@ -7,6 +7,7 @@ import { mapKnowledgeBffError } from '../../knowledge-error-response.js';
 import { isSameOriginRequest } from '../../../../../lib/http/same-origin-request.js';
 import { checkKnowledgeOrgConsistency } from '../../knowledge-org-consistency.js';
 import { forwardKnowledgeManagement } from '../../forward-knowledge-management.js';
+import { KNOWLEDGE_INGEST_MAX_BODY_BYTES } from '../../knowledge-request-parsers.js';
 import {
   knowledgeLifecycleHttpBodySchema,
   updateKnowledgeDocumentHttpBodySchema,
@@ -101,6 +102,8 @@ export async function PATCH(
     method: 'PATCH',
     apiPath: `/v1/knowledge/documents/${documentId}`,
     bodySchema: updateKnowledgeDocumentHttpBodySchema,
+    // `rawText` admite 200 000 caracteres, igual à ingestão (P1 da revisão da #188).
+    maxBodyBytes: KNOWLEDGE_INGEST_MAX_BODY_BYTES,
     fallbackMessage: 'Não foi possível salvar o documento.',
   });
 }

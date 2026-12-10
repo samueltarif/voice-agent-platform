@@ -1,3 +1,5 @@
+import { exceedsJsonDepth } from '../bounded-body.js';
+
 /** Resultado da leitura limitada: JSON lido, corpo grande demais ou inválido. */
 export type BoundedJsonBody =
   | { readonly kind: 'OK'; readonly value: unknown }
@@ -34,7 +36,9 @@ export async function readBoundedJsonBody(
   const chunks = await readCapped(req.body, maxBytes);
   if (!chunks) return { kind: 'TOO_LARGE' };
   try {
-    return { kind: 'OK', value: JSON.parse(Buffer.concat(chunks).toString('utf8')) };
+    const value: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    // Profundidade recusada antes do Zod (P2 da revisão da #188).
+    return exceedsJsonDepth(value) ? { kind: 'INVALID' } : { kind: 'OK', value };
   } catch {
     return { kind: 'INVALID' };
   }

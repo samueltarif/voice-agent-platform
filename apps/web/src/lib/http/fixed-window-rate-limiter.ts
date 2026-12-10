@@ -66,4 +66,7 @@ export const BFF_MUTATION_RATE_LIMIT: RateLimitRule = { windowMs: 60_000, max: 6
 /** Operações caras (envio de arquivo, extração, conversa simulada, buscas de prévia). */
 export const BFF_EXPENSIVE_RATE_LIMIT: RateLimitRule = { windowMs: 60_000, max: 10 };
 
+/** Troca de organização: barata, mas sem motivo legítimo para rajadas. */
+export const ORG_SWITCH_RATE_LIMIT: RateLimitRule = { windowMs: 60_000, max: 20 };
+
 export const bffRateLimiter = new FixedWindowRateLimiter();

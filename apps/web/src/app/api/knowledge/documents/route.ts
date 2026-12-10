@@ -8,6 +8,8 @@ import { mapKnowledgeBffError } from '../knowledge-error-response.js';
 import { parseIngestBody, parseListQuery, toListPath } from '../knowledge-request-parsers.js';
 import { isSameOriginRequest } from '../../../../lib/http/same-origin-request.js';
 import { checkKnowledgeOrgConsistency } from '../knowledge-org-consistency.js';
+import { rejectIfRateLimited } from '../../../../lib/http/rate-limit-response.js';
+import { BFF_EXPENSIVE_RATE_LIMIT } from '../../../../lib/http/fixed-window-rate-limiter.js';
 
 type OrgContext = Awaited<ReturnType<typeof getServerOrganizationContext>>;
 
@@ -44,9 +46,16 @@ function authorizeRead(req: NextRequest, context: ActiveOrganizationContext): Ne
 function authorizeIngest(
   req: NextRequest,
   context: ActiveOrganizationContext,
+  userId: string,
 ): NextResponse | null {
   if (!hasIngestPermission(context.role)) return denyForbidden();
-  return checkKnowledgeOrgConsistency(req, context.slug);
+  return (
+    checkKnowledgeOrgConsistency(req, context.slug) ??
+    rejectIfRateLimited(
+      `knowledge-ingest:${context.organizationId}:${userId}`,
+      BFF_EXPENSIVE_RATE_LIMIT,
+    )
+  );
 }
 
 interface ExecuteListOptions {
@@ -122,7 +131,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const result = await getServerOrganizationContext(requestId ? { requestId } : {});
   const blocked = checkAccess(result);
   if (blocked) return blocked;
-  const denied = authorizeIngest(req, result.context!);
+  const denied = authorizeIngest(req, result.context!, result.user!.id);
   if (denied) return denied;
   const parsed = await parseIngestBody(req);
   if (!parsed.ok) return parsed.response;

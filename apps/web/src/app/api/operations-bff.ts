@@ -8,7 +8,7 @@ import { getInternalApiClient } from '../../lib/api/api-client-factory.js';
 import { TenantApiClient } from '../../lib/api/tenant-api-client.js';
 import { OPERATIONS_ORG_HEADER } from '../../lib/operations/operations-org-header.js';
 import { isSameOriginRequest } from '../../lib/http/same-origin-request.js';
-import { DEFAULT_OPERATION_BODY_BYTES, readBoundedBody } from './bounded-body.js';
+import { DEFAULT_OPERATION_BODY_BYTES, exceedsJsonDepth, readBoundedBody } from './bounded-body.js';
 import {
   BFF_MUTATION_RATE_LIMIT,
   bffRateLimiter,
@@ -114,6 +114,8 @@ export async function parseJsonBody<T>(
   } catch {
     return { ok: false, response: json('VALIDATION_ERROR', 400) };
   }
+  // Profundidade recusada antes do Zod (P2 da revisão da #188).
+  if (exceedsJsonDepth(raw)) return { ok: false, response: json('VALIDATION_ERROR', 400) };
   const parsed = schema.safeParse(raw);
   return parsed.success
     ? { ok: true, data: parsed.data }
