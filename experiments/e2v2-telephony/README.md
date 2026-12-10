@@ -35,7 +35,7 @@ Harness **isolado** (fora do workspace pnpm, sem dependências) para comprovar, 
 ## Comandos (sem custo)
 
 ```bash
-npm test            # 108 testes do harness (sem rede); no Windows sem privilégio de link simbólico, 2 são pulados (contenção coberta por junctions)
+npm test            # 110 testes do harness (sem rede); no Windows sem privilégio de link simbólico, 2 são pulados (contenção coberta por junctions)
 npm run test:vap    # 13 testes de paridade com o código da VAP, inclusive das fixtures (requer pnpm install na raiz)
 npm run rehearse    # ensaio a seco de ponta a ponta em portas locais
 node tools/plan.mjs L1

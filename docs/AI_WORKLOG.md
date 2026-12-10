@@ -19915,3 +19915,13 @@ Todas as afirmações sobre o provedor TypeSafe foram auditadas individualmente 
   - a sonda trata como "não suportado" **apenas** `EPERM` no Windows; qualquer outro erro falha.
 - **MUTAÇÕES**: com as verificações de link desativadas, os testes com junction falham (resolvedor, varredura, promoção). Código de produção do harness inalterado.
 - **NÃO FEITO**: merge, Bloco 2, ligações, gastos.
+
+## 2026-12-10 — PR #187: gate exclui a evidência privada `runs/` — Claude
+
+- **ORIGEM**: gate Windows completo em `366a441` falhou só em `prettier --check .`: o Prettier lia `experiments/e2v2-telephony/runs/` (ignorada pelo `.gitignore` aninhado, que o Prettier não lê), avisava sobre relatórios e fixtures e falhava com `SyntaxError` em `resultados.json` (UTF-16).
+- **CORREÇÃO**:
+  - `.prettierignore` e os `ignores` globais do `eslint.config.mjs` excluem `experiments/e2v2-telephony/runs/` (o ESLint também entrava na pasta);
+  - demais etapas conferidas sem mudança: `typecheck` (só `scripts/` na raiz e pacotes), vitest (`packages/*`, `apps/*`), `check:architecture` e `check:file-size` (só `apps/` e `packages/`) não leem `experiments/`;
+  - teste de regressão `test/gate-ignores.test.mjs`.
+- **VALIDAÇÃO** com arquivos sintéticos (JSON UTF-16 com BOM, JSON e fixture mal formatados, `.mjs` com erro de lint): antes, Prettier saída 2 (mesmo `SyntaxError`) e ESLint saída 1; depois, `prettier --check .` e `eslint .` com saída 0, hashes dos sintéticos inalterados, sintéticos removidos. Harness 110/0, paridade 17/0, ensaio 12/12.
+- **NÃO FEITO**: nenhum relatório real lido, formatado, movido ou apagado; `apps/` e `packages/` inalterados; merge, Bloco 2, ligações, gastos.
