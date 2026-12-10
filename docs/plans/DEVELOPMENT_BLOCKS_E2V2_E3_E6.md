@@ -2,6 +2,8 @@
 
 > **Status:** estrutura **APROVADA** pelo operador em 07/12/2026 (DEC-078). **Execução NÃO autorizada:** cada bloco só começa com autorização expressa própria. Este documento não autoriza código, ligações, gastos, merge, migrations em bancos existentes nem configuração de fornecedores.
 >
+> **Atualização de 10/12/2026 (DEC-081):** superauditorias encerradas; 12 decisões pós-auditoria (D-01 a D-12) aprovadas. Os quatro grupos do Bloco 2 são **preservados** e recebem as incorporações do §12. Antes das PRs funcionais do Bloco 2, entram a manutenção preventiva e o CI mínimo (§12.1). Os Blocos 4A, 4B, 5A e 5B foram planejados (§12.3). **O desenvolvimento funcional do Bloco 2 continua NÃO autorizado.**
+>
 > **Atualização de 07/12/2026, 16h39 (DEC-080):** Bloco 1 **encerrado formalmente** com as ressalvas do §7 (não é aprovação comercial nem validação telefônica completa da VAP; custo oficial US$ 1,34). Decisões de entrada do Bloco 2 **aprovadas** (§8.1). Integração por PR única autorizada, **merge não autorizado** (§11). Requisitos de voz e do LLM acrescentados (§8.6). **O desenvolvimento funcional do Bloco 2 continua NÃO autorizado.**
 >
 > **Atualização de 07/12/2026, 14h40 (ajustes finais do planejamento):** Bloco 2 em quatro marcos com critérios de aceitação, testes e critérios transversais (§8); configuração comercial e naturalidade com marcos (§8.5–§8.6); Bloco 3 separado em Gate A, validações complementares e Gate B (§9); destino das validações inconclusivas (§10); integração da branch (§11).
@@ -386,3 +388,53 @@ Antes do merge:
 5. **Aviso** no README do harness: fora da execução normal da plataforma, fora do CI e capaz de fazer **ligações pagas quando armado**.
 
 Alternativas registradas: duas PRs (documentação e harness), ou só a documentação na `main` com o harness preservado em tag.
+
+## 12. Decisões pós-auditoria (DEC-081, 10/12/2026)
+
+**Fontes:**
+- superauditoria do Claude: AUD-01 a AUD-28;
+- superauditoria do Antigravity: AGY-01 a AGY-22.
+
+Os relatórios ficam fora do repositório. As descrições dos achados AGY abaixo se limitam ao que foi registrado na decisão do operador.
+
+**Não reabrir:** arquitetura direta Twilio + Millis; Media Bridge só pelos critérios (a)–(d); monorepo e motor antigo preservados (D-09).
+
+### 12.1 Antes das PRs funcionais do Bloco 2
+
+| Entrega | Conteúdo | Critério de aceite |
+| :- | :- | :- |
+| **PR #187** (D-01) | Harness, consolidação documental, AGY-09 (PowerShell 5.1), riscos confirmados de AGY-15 | Gates Linux e Windows no HEAD final; merge só com autorização |
+| **PR de manutenção preventiva** (D-02, D-08, D-10) | AUD-01 (segredo de sessão falha fechada fora de dev e teste); AUD-02 (dependências: cada advisory e versão corrigida validados um a um; Zod sem migração v3 → v4 indiscriminada); AUD-07/D-10 (cadastro público bloqueado); AGY-05, AGY-06, AGY-08; CI mínimo com banco descartável (D-08) | Testes de boot sem segredo, de cadastro bloqueado e de cada correção; `pnpm audit` sem advisory aplicável em aberto (ou exceção justificada); CI executando o gate em PR |
+| **Plano de staging** (D-07) | Atualização segura de staging e migrations (inclusive a 0017 reescrita), preservando bancos existentes | Documento aprovado; **nenhuma** migration em banco persistente |
+
+### 12.2 Incorporações aos quatro grupos (B2-0 a B2-7 preservados)
+
+| Grupo | Incorporações |
+| :- | :- |
+| **1 — B2-0/B2-1** | AUD-12 e AGY-17:<br>• mapeamento de `user-ended`;<br>• inspeção além da profundidade 8;<br>• chamadas de ferramenta sem fechamento;<br>• limite seguro de profundidade dos argumentos;<br>• distinção entre metadados estruturais e conteúdo não inspecionado;<br>• preservação do opt-out inequívoco.<br>As fixtures reais (revisão 4, `FIXTURES.md` §5.1) ficam só no Windows até nova aprovação; se alguma for reprovada, usar fixtures sintéticas. |
+| **2 — B2-2/B2-3** | AGY-01, AGY-02, AGY-03, AGY-04, AGY-07, AGY-12, AGY-16, AGY-18:<br>• bloqueio transitório não cancela tentativa permanentemente;<br>• campanha `DRAFT` não disca (D-03);<br>• correlação independente de `CallSid`, `session_id` e `agent_id`;<br>• credenciais vinculadas à tentativa;<br>• contexto correto de ferramentas, snapshot e `callSessionId`;<br>• idempotência e timeout seguros (sem presumir que `AbortSignal` desfaz transação);<br>• assinatura Twilio com URL e parâmetros corretos;<br>• integridade de reservas, moedas, cotas e lançamentos;<br>• proibição de rediscagem com resultado desconhecido;<br>• barreira universal por organização e destino.<br>Também entram: retenção definida antes de persistir conteúdo (D-06); portão de horário, fuso, elegibilidade e política de discagem com falha fechada (D-03, AUD-03). |
+| **3 — B2-4/B2-5** | • modelo de síntese, provedor, voz e parâmetros compatíveis (AUD-16);<br>• temperatura do LLM separada do TTS;<br>• identificação como agente virtual, não removível pelo cliente (D-04, AUD-09);<br>• Knowledge v1 controlado nas chamadas (D-12);<br>• coleta comercial configurável;<br>• opt-out ambíguo;<br>• agendamento natural sem termos técnicos;<br>• confirmação canônica segura;<br>• validação de dados críticos;<br>• critérios de naturalidade (D-05, AUD-11, AUD-23);<br>• avaliação do catálogo estruturado para a Qualitec (D-12, AUD-28). |
+| **4 — B2-6/B2-7** | • limpeza das telas demonstrativas e da navegação (AUD-19, AUD-22);<br>• integração das rotas de operação (AUD-04);<br>• kill switch persistente, com permissões e comportamento definido para chamadas ativas;<br>• agendadores de recuperação e expiração;<br>• portões de discagem e orçamento;<br>• observabilidade e segurança, inclusive redação de tokens em logs (AUD-13);<br>• preflight;<br>• testes ponta a ponta das jornadas relevantes (AUD-20);<br>• preparação segura do ambiente supervisionado. |
+
+### 12.3 Blocos posteriores planejados (D-11; não autorizados)
+
+| Bloco | Escopo | Achados de origem |
+| :- | :- | :- |
+| **4A — Infraestrutura de produção** | Hospedagem, CI/CD completo, segredos em cofre, backups e restauração testados, alertas, incidentes, rate limiting e cabeçalhos de segurança | AUD-05 (completo), AUD-08, AUD-21 |
+| **4B — Compliance, privacidade e regulação** | LGPD (retenção, exclusão, exportação, operadores), parecer jurídico e regulatório, Não Me Perturbe, uso do consentimento | AUD-10 (completo), AUD-24, D-03 (política) |
+| **5A — SaaS multiempresa, administração e onboarding** | Cadastro e onboarding seguros, convites e papéis, painel da plataforma com autorização real, RLS nas tabelas com dados pessoais, encerramento de tenant | AUD-06, AUD-07 (onboarding), AUD-18, AUD-25 |
+| **5B — Monetização** | Assinatura, carteira pré-paga, Pix, cartão, câmbio, custo real dos fornecedores, margem, faturamento, precisão abaixo do centavo | AUD-14 |
+
+Os requisitos de segurança e compliance que os marcos anteriores exigem (Gate A e Gate B) são **antecipados** para os grupos do Bloco 2 e para as validações do Bloco 3. Continuam preservados: inbound, gravações, transcrições, monitoramento ao vivo, handoff e integrações avançadas.
+
+### 12.4 Rastreabilidade dos demais achados
+
+| Achado | Destino |
+| :- | :- |
+| AUD-15 (motor antigo) | D-09: extração cirúrgica quando um grupo precisar de uma ferramenta |
+| AUD-17 (documentação canônica) | Contínuo, em PR documental; sem bloquear |
+| AUD-26 (migrations e staging) | D-07 |
+| AUD-27 (D24 na v2) | Antes de qualquer ativação da Knowledge v2 (continua OFF) |
+| AGY-09 | Resolvido na PR #187 |
+| AGY-15 | Riscos confirmados resolvidos na PR #187; nenhuma pendência bloqueante |
+| AGY-10, AGY-11, AGY-13, AGY-14, AGY-19 a AGY-22 | Marco definido no relatório do Antigravity; a rastreabilidade individual deve ser anexada a este § quando o relatório for versionado |

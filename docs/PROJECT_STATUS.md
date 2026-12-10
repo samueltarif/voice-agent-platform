@@ -1,6 +1,8 @@
 # Voice Agent Platform — Estado vivo do projeto
 
-> **Última verificação no repositório:** 07/12/2026, 16h39 (encerramento formal do Bloco 1 e preparação da integração, DEC-080): `origin/main` = `59c0194235e3987e86db81cc55e6f32582b7b7d3` (merge da #186), sem mudanças; antes desta entrega, nenhuma PR aberta; branch `exp/e2v2-telephony` em `4953143a05826ebf3589d7e24e0db08ead0af278` (anonimizador revisão 3), com esta atualização documental em commit posterior. PR de integração do Bloco 1: **#187** (aberta nesta entrega), **merge não autorizado**.
+> **Última verificação no repositório:** 10/12/2026 (DEC-081, finalização da #187): `origin/main` = `59c0194235e3987e86db81cc55e6f32582b7b7d3`, sem mudanças; única PR aberta: **#187** (`exp/e2v2-telephony`; antes desta entrega em `953352b2b180e39cadf1726cd8f2a06ce5eb5ccc`, com as correções AGY-09/AGY-15 e esta atualização documental em commits posteriores), **merge não autorizado**.
+>
+> *Verificação anterior:* 07/12/2026, 16h39 (DEC-080): `main` `59c0194`; #187 aberta em `bc44c60`.
 >
 > *Verificação anterior:* 07/12/2026, 13h44 (consolidação do Bloco 1 — E2-V2, DEC-079): `origin/main` `59c0194`; branch experimental em `45d8928`, não integrada.
 >
@@ -44,8 +46,9 @@ SaaS multiempresa de agentes de voz:
 - **Bloco 1 — E2-V2 (DEC-079; encerramento formal DEC-080): ENCERRADO COM RESSALVAS, NÃO INTEGRADO À `main`.**
   - **Não** é aprovação comercial nem validação telefônica completa da VAP; as lacunas do §7 do documento dos blocos continuam abertas. Custo oficial: **US$ 1,34**.
   - Integração por **PR única #187** (harness + consolidação documental) **aberta em 07/12/2026**; merge depende do gate Windows do operador e de autorização expressa.
-  - Harness e roteiro na branch `exp/e2v2-telephony` (medição de 07/12/2026, 16h39, HEAD `4953143`): testes offline 75/0, paridade com o código da VAP 17/0, ensaio a seco sem falhas. *(Medição anterior, na execução: 52/0, 9/0, 12/12.)*
-  - Anonimizador de fixtures revisado três vezes (falha fechada); as quatro fixtures serão geradas **localmente pelo operador**, com revisão manual obrigatória.
+  - Harness e roteiro na branch `exp/e2v2-telephony` (medição de 10/12/2026 no Linux, depois de AGY-09/AGY-15): testes offline 104/0, paridade com o código da VAP 17/0, ensaio a seco 12/12. *(No Windows, em `953352b`: 78/78 e 17/17. Medições anteriores: 75/0 e 17/0 em `4953143`; 52/0, 9/0 e 12/12 na execução.)*
+  - Anonimizador de fixtures (revisão 4, falha fechada). As quatro fixtures da revisão 3 (L1, L2, L3, L5) foram geradas e aprovadas **localmente** pelo operador, com inspeção visual. Elas continuam **só no Windows**, ignoradas pelo Git e não compartilhadas. Nova geração com a revisão 4 sem sobrescrever (`FIXTURES.md` §5.1). Análise: L1 `COMPLETE`/`TIMELINE`, sem ocorrências; L2, L3 e L5 `COMPLETE`/`UNKNOWN`/`FUNCTION_CALLS_MISMATCH`.
+  - Superauditorias encerradas (DEC-081): Claude, 28 achados; Antigravity, 22 achados novos; inventário de 62 funcionalidades. As decisões D-01 a D-12 e as incorporações por grupo estão no plano dos blocos, §12.
   - 5 ligações reais supervisionadas mais 1 tentativa sem discagem (TLS); US$ 1,34 registrados de US$ 5,00.
   - Critérios de saída essenciais atendidos **com ressalvas**; itens inconclusivos não aprovados. Detalhes: `docs/research/e2v2/E2V2_RESULTS.md`.
   - **Não é ligação pela plataforma:** nenhum código da VAP em produção, banco, CRM ou agente existente participou.
@@ -428,7 +431,14 @@ Componentes de campanha e billing existem no código, mas a operação comercial
 >
 > Anonimizador de fixtures preparado e validado só com dados sintéticos (`experiments/e2v2-telephony/FIXTURES.md`); **não executado** sobre relatórios reais.
 >
-> **Próximo passo (07/12/2026, 16h39 — DEC-080):** Bloco 1 **encerrado formalmente com ressalvas**; decisões de entrada do Bloco 2 **aprovadas**; PR única de integração **#187 aberta, sem merge**. Pendências do operador:
+> **Próximo passo (10/12/2026 — DEC-081):**
+> 1. gate Windows completo no HEAD final da #187 e autorização do merge (D-01);
+> 2. PR de manutenção preventiva + CI mínimo, antes das PRs funcionais do Bloco 2 (D-02, D-08, D-10; plano dos blocos §12.1);
+> 3. plano de staging e migrations (D-07);
+> 4. autorização do desenvolvimento funcional do Bloco 2 (quatro grupos, com as incorporações do §12.2);
+> 5. NUM-0 antes do Bloco 3.
+>
+> *Registro anterior (07/12/2026, 16h39 — DEC-080):* Bloco 1 **encerrado formalmente com ressalvas**; decisões de entrada do Bloco 2 **aprovadas**; PR única de integração **#187 aberta, sem merge**. Pendências do operador:
 > 1. gate Windows no HEAD final da #187 e autorização do merge;
 > 2. geração local das quatro fixtures (`experiments/e2v2-telephony/FIXTURES.md`), com revisão manual; fixture reprovada fica em quarentena para a B2-0;
 > 3. autorização do desenvolvimento funcional do Bloco 2 (quatro grupos, B2-0 a B2-7);

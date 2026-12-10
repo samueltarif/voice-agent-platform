@@ -3,7 +3,7 @@
 <!--
 AI_CONTEXT_HEADER_START
 CONTEXT_SCHEMA_VERSION: 1.1.0
-LAST_REFRESHED_AT: 2026-12-07T16:39-03:00
+LAST_REFRESHED_AT: 2026-12-10T12:10-03:00
 CONTEXT_BASE_MAIN_SHA: 59c0194235e3987e86db81cc55e6f32582b7b7d3
 CURRENT_PHASE: Phase 8 — Bloco 1 (E2-V2) encerrado com ressalvas (DEC-079/DEC-080); Bloco 2 não autorizado
 CURRENT_SLICE: PR única #187 de integração do Bloco 1 (exp/e2v2-telephony) aberta, sem merge; decisões de entrada do Bloco 2 aprovadas (DEC-080)
@@ -97,7 +97,8 @@ Detalhes: `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md`. PRs #150–#155 (era SI
 
 - Planejamento final do Bloco 2 (quatro marcos, critérios transversais) e do Bloco 3 (Gate A, validações complementares, Gate B): `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §8–§11. Anonimizador de fixtures: `experiments/e2v2-telephony/FIXTURES.md`.
 - Decisões aprovadas (DEC-080): encerramento do Bloco 1; arquitetura direta mantida; sem Media Bridge agora; agente temporário exclusivo por tentativa; confirmação de agenda conversacional determinística; coleta configurável por agente; barreira universal (inclusive legado × legado); fixtures locais com revisão manual; PR única; quatro grupos do Bloco 2. Requisitos de voz e do LLM: `docs/plans/AGENT_CONVERSATIONAL_NATURALNESS_REQUIREMENT.md` §8.
-- `NEXT_ALLOWED_STEP = HUMAN_DECISION_REQUIRED`: gate Windows e autorização do merge da PR #187; geração local das fixtures pelo operador; autorização do desenvolvimento funcional do Bloco 2; NUM-0 antes do Bloco 3.
+- Superauditorias encerradas (DEC-081, 10/12/2026): D-01 a D-12 aprovadas. Sem nova auditoria global; implementação com regressão e revisão direcionada. Incorporações por grupo, manutenção preventiva e Blocos 4A/4B/5A/5B: `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §12.
+- `NEXT_ALLOWED_STEP = HUMAN_DECISION_REQUIRED`: gate Windows e autorização do merge da PR #187; PR de manutenção preventiva + CI mínimo (D-02/D-08/D-10); plano de staging (D-07); autorização do desenvolvimento funcional do Bloco 2; NUM-0 antes do Bloco 3.
 - Sem autorização: nenhum código, ligação, gasto, merge, migration em banco existente, endpoint público ou configuração de fornecedor.
 
 ## 10. Referências canônicas

@@ -19881,3 +19881,27 @@ Todas as afirmações sobre o provedor TypeSafe foram auditadas individualmente 
 - **VARREDURA**: nenhuma outra ocorrência equivalente. Os outros `URL`/`pathname` do harness são HTTP/WebSocket ou objetos `URL` entregues ao `fs`.
 - **NÃO ALTERADO**: lógica do anonimizador, ferramentas, PowerShell, planejamento, plataforma.
 - **VALIDAÇÃO**: harness 78/0, paridade 17/0, ensaio a seco, lint, formatação e gate Linux no novo HEAD (registrado na PR #187). Revalidação Windows pendente (operador).
+
+## 2026-12-10 — DEC-081: encerramento das superauditorias e finalização técnica da PR #187 — Claude
+
+- **ORIGEM**: decisão do operador (12h10). As 12 decisões pós-auditoria e o planejamento ampliado foram aprovados; a fase de superauditorias gerais está encerrada.
+- **AGY-09 (PowerShell 5.1)**:
+  - causa reproduzida: sem BOM, o 5.1 lê Windows-1252, e o "Ó" vira U+201C, que funciona como delimitador de string;
+  - scripts em UTF-8 com BOM e `.editorconfig` `[*.ps1]`;
+  - `E2V2-Clear` remove `NODE_USE_SYSTEM_CA` e todas as variáveis do harness;
+  - `E2V2-Fixtures` valida Attempt (UUID), Label e Report e resolve os caminhos com contenção real (caixa, links e junctions) via `tools/resolve-fixture-paths.mjs`;
+  - a varredura apaga `.parcial`.
+- **AGY-15** (cada item reproduzido antes):
+  - marcadores de pasta sem caixa;
+  - ponto cego do ALIAS;
+  - valores curtos em `metadata`, empresa, nome e argumentos (regra única `childSensitive`);
+  - sinal de fracionários;
+  - colisão e corrida na promoção e reprovação (cópia exclusiva, nomes únicos, hash, mesma pasta);
+  - redação de `private_key`/`privateKey`, Basic/Bearer, token em URL (inclusive codificado) e PEM;
+  - credencial expirada, revogada ou conflitante recusada no relatório, `extra_prompt` e status;
+  - `attemptId` validado antes de virar caminho;
+  - temporários do ensaio a seco removidos.
+- **Pendência não bloqueante registrada**: o `.gitattributes` usa `*.{ps1,...}` (chaves não são expandidas pelo Git); os `.ps1` ficam com LF, o que o PowerShell aceita.
+- **DOCUMENTOS**: DEC-081; plano dos blocos (cabeçalho e §12); `PROJECT_STATUS`; `AI_CONTEXT`; `docs/ROADMAP.md`; `FIXTURES.md` (revisão 4, §5.1 nova geração sem sobrescrever); README; RUNBOOK.
+- **VALIDAÇÃO**: harness 104/0 (26 novos), paridade 17/0, ensaio a seco 12/12; gate Linux no HEAD final registrado na PR #187. Gate Windows pendente.
+- **NÃO FEITO**: merge, Bloco 2, ligações, créditos, agentes, bancos persistentes, Knowledge v2, acesso a relatórios brutos ou às fixtures reais.
