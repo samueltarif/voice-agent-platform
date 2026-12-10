@@ -7,6 +7,7 @@
  *   na análise offline pelo código da VAP; contêm o eco do `agent_config`.
  * Segredos em texto ficam só na memória do processo, para redação por valor.
  */
+import { assertAttemptId } from '../src/local-paths.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createAttemptRegistry } from '../src/correlation.mjs';
@@ -30,6 +31,7 @@ export function createLabState({
   const scrub = new Set(staticSecrets);
 
   function register(input) {
+    assertAttemptId(input.attemptId);
     const attempt = registry.register({
       attemptId: input.attemptId,
       experimentId: input.experimentId,
@@ -81,6 +83,7 @@ export function createLabState({
 
   function persist(attemptId) {
     if (!runsDir) return;
+    assertAttemptId(attemptId);
     const dir = join(runsDir, attemptId);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'summary.json'), `${JSON.stringify(summary(attemptId), null, 2)}\n`);
@@ -88,6 +91,9 @@ export function createLabState({
 
   function saveRaw(attemptId, name, rawBody) {
     if (!runsDir || !attemptId) return null;
+    assertAttemptId(attemptId);
+    if (!/^(report-\d{1,3}|lead-data)\.json$/.test(name))
+      throw new Error('nome de arquivo bruto inválido');
     const dir = join(runsDir, attemptId, 'raw');
     mkdirSync(dir, { recursive: true });
     const file = join(dir, name);

@@ -290,7 +290,7 @@ test('achado 5: pré-condições e sobras de interrupção', () => {
   );
   assert.equal(existsSync(t.file), true, 'recusa por pré-condição não move nada');
   const moved = sweepQuarantine(join(t.dir, 'fixtures', 'quarentena'));
-  assert.equal(moved.length, 1);
+  assert.equal(moved.rejected.length, 1);
   assert.equal(readdirSync(join(t.dir, 'fixtures', 'quarentena')).length, 0);
   const sweep = runNode(['tools/fixture-quarantine-sweep.mjs', join(t.dir, 'outra')]);
   assert.equal(sweep.status, 2, explain('varredura só aceita .../fixtures/quarentena', sweep));

@@ -1,4 +1,4 @@
-# E2-V2 — verificação prévia OFFLINE (sem ligação, sem custo, sem recursos no fornecedor).
+﻿# E2-V2 — verificação prévia OFFLINE (sem ligação, sem custo, sem recursos no fornecedor).
 # Executar na pasta experiments\e2v2-telephony:   .\ps\E2V2-Preflight.ps1
 $ErrorActionPreference = 'Stop'
 $ok = $true

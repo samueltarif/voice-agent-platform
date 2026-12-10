@@ -4,7 +4,7 @@
  * fariam na L1, na L2 e no cruzamento entre sessões, conferindo a evidência.
  * Uso: node tools/rehearse.mjs   (sai com código 1 se algo divergir)
  */
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildAgentCreateBody } from '../src/agent-spec.mjs';
@@ -18,6 +18,11 @@ import { createLabState } from '../webhook/lab-state.mjs';
 const listen = (server) =>
   new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 const runsDir = mkdtempSync(join(tmpdir(), 'e2v2-ensaio-'));
+// Temporário removido ao sair (inclusive em erro); `E2V2_KEEP_REHEARSAL=1` preserva para inspeção.
+const keep = process.env.E2V2_KEEP_REHEARSAL === '1';
+process.on('exit', () => {
+  if (!keep) rmSync(runsDir, { recursive: true, force: true });
+});
 const lab = createLabState({ runsDir, slowReplyMs: 10 });
 const pub = await listen(createLabServer(lab));
 const ctl = await listen(createControlServer(lab));
@@ -138,5 +143,9 @@ check('L2 duplicidade detectada', s2.evidence.reports[1].duplicate === true);
 pub.close();
 ctl.close();
 for (const { name, ok } of checks) console.log(`${ok ? 'OK   ' : 'FALHA'} ${name}`);
-console.log(`Evidência do ensaio: ${runsDir}`);
+console.log(
+  keep
+    ? `Evidência do ensaio (preservada): ${runsDir}`
+    : 'Evidência temporária do ensaio removida.',
+);
 process.exitCode = checks.every((item) => item.ok) ? 0 : 1;

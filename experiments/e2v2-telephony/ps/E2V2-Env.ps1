@@ -1,4 +1,4 @@
-# E2-V2 — variáveis de ambiente SÓ desta janela do PowerShell (nada é gravado em disco).
+﻿# E2-V2 — variáveis de ambiente SÓ desta janela do PowerShell (nada é gravado em disco).
 # Uso (carregar no shell atual, com o ponto):   . .\ps\E2V2-Env.ps1
 # Segredos são pedidos sem eco. Não cole valores em arquivos, chats ou commits.
 

@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { dirname, resolve } from 'node:path';
 import { createAnonymizer } from '../src/anonymizer.mjs';
 import { errorKind, isQuarantinePath } from '../src/fixture-promotion.mjs';
+import { samePath } from '../src/local-paths.mjs';
 
 const [input, output] = process.argv.slice(2);
 if (!input || !output) {
@@ -22,7 +23,7 @@ if (!input || !output) {
 }
 const inPath = resolve(input);
 const outPath = resolve(output);
-if (inPath === outPath || !isQuarantinePath(outPath)) {
+if (samePath(inPath, outPath) || !isQuarantinePath(outPath)) {
   console.error(
     'recusado: a saída deve ficar em fixtures/quarentena/, fora de "raw", e ser diferente da entrada',
   );

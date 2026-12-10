@@ -109,7 +109,7 @@ test('subárvores sensíveis e mapas dinâmicos são redigidos', () => {
   assert.ok(Object.values(fixture.voip).every((v) => /^redigido-\d+$/.test(v)));
   assert.ok(Object.values(fixture.carrier_call_log).every((v) => /^redigido-\d+$/.test(v)));
   assert.deepEqual(
-    Object.keys(fixture.metadata).every((k) => /^chave-\d+$/.test(k)),
+    Object.keys(fixture.metadata).every((k) => /^(chave|redigido)-\d+$/.test(k)),
     true,
   );
 });

@@ -1,6 +1,6 @@
 # E2-V2 / B2-0 — Fixtures anonimizadas dos relatórios telefônicos reais
 
-> **Estado:** procedimento e ferramentas preparados e revisados em 07/12/2026 (revisão 2, falha fechada) com dados **sintéticos**. **Não executar** sobre os relatórios reais antes da autorização da B2-0. Execução **somente** no computador do operador; **nenhum relatório bruto sai dele**.
+> **Estado (10/12/2026):** revisão 4 do anonimizador (AGY-15) e do procedimento (AGY-09). As quatro fixtures da revisão 3 foram geradas e aprovadas localmente pelo operador; elas **não devem ser compartilhadas** antes da nova geração com a revisão 4 (§5.1), que trata valores curtos em `metadata`, empresa, nome e argumentos. Execução **somente** no computador do operador; **nenhum relatório bruto sai dele**.
 
 ## 1. Objetivo
 
@@ -11,6 +11,14 @@ Para testes **semânticos** de agendamento e opt-out, que dependem do texto das 
 ## 2. Regras do anonimizador (`src/anonymizer.mjs`)
 
 **Contexto sensível prevalece (revisão 3).** Um valor que aparece em contexto sensível (credencial, cabeçalho, senha, token, gravação, voip, contato…) em qualquer ponto é substituído **em todo o arquivo**. Isso vale mesmo que, fora desse contexto, ele fosse mantido: valor estrutural, símbolo, código curto ou inteiro pequeno. Só a string vazia é mantida. As chaves estruturais conhecidas continuam mantidas, porque têm espaço próprio.
+
+**Contexto sensível ampliado (revisão 4, AGY-15).** Também são contexto sensível, pela mesma regra usada na verificação (`childSensitive`):
+- `metadata`, `variables`, `extra_prompt*`, `custom_param*`;
+- empresa, nome, cargo e contato (`company`, `empresa`, `employer`, `nome`, `cargo`, `job_title`, `contact`);
+- `name` cujo valor **não** seja um nome de ferramenta conhecido;
+- todo argumento de ferramenta (`params`/`arguments`) exceto os estruturais `day`, `listRevision` e `option`.
+
+Números fracionários negativos mantêm o sinal. Os substitutos têm no máximo 6 dígitos (`txt-N` … `chave-N`).
 
 **Tratamento global por valor.** Uma pré-passagem olha todas as ocorrências de cada valor e decide **uma única vez** se ele é mantido, deslocado ou substituído; a decisão vale em qualquer contexto (chave ou valor, sensível ou não). Um único mapa por arquivo, com verificação explícita de injetividade: duas origens nunca produzem a mesma saída, e nenhum substituto coincide com valor mantido nem com qualquer valor do bruto. Se isso falhar, **nada é gerado**.
 
@@ -35,9 +43,20 @@ O veredito **nunca imprime valores**: só caminhos, tipos, contagens e o status.
 
 ## 4. Quarentena e promoção
 
-- A fixture **nasce** em `runs\fixtures\quarentena\` (escrita atômica: arquivo `.parcial` renomeado no fim, apagado se falhar).
-- `tools/fixture-check.mjs --promover` move a fixture para `runs\fixtures\` **somente** se ela for APROVADA. Reprovação, erro ou exceção ⇒ `runs\fixtures\reprovadas\` (com carimbo, sem sobrescrever).
-- O script PowerShell envolve tudo em `try/finally`: em reprovação, falha inesperada ou Ctrl+C, nada fica na quarentena. Se a janela for fechada à força, a sobra é movida para `reprovadas\` no início da próxima execução (`tools/fixture-quarantine-sweep.mjs`).
+- Os argumentos do script são validados por lista fechada **antes** de virar caminho:
+  - `-Attempt` = `attemptId` em UUID minúsculo;
+  - `-Label` = L1, L2, L3 ou L5;
+  - `-Report` = `report-N.json`.
+
+  Os caminhos são resolvidos por `tools/resolve-fixture-paths.mjs`, que confere a **contenção real** em `runs\`: caminho real, sem distinção de caixa no Windows, e recusa de links simbólicos e junctions.
+- A fixture **nasce** em `runs\fixtures\quarentena\`. A escrita é atômica: o arquivo `.parcial` é renomeado no fim ou apagado se falhar.
+- `tools/fixture-check.mjs --promover` move a fixture para `runs\fixtures\` **somente** se ela for APROVADA, sem ter mudado durante a verificação (hash) e para a **mesma** pasta `fixtures` da quarentena. Reprovação, erro ou exceção ⇒ `runs\fixtures\reprovadas\`, com nome único (carimbo + sufixo aleatório).
+- **Mover nunca sobrescreve:** o harness usa cópia exclusiva seguida da remoção da origem, porque o `rename` sobrescreve o destino.
+- **Marcadores de pasta** (`raw`, `fixtures`, `quarentena`) são comparados sem distinção de caixa.
+- **O script PowerShell envolve tudo em `try/finally`:** em reprovação, falha inesperada ou Ctrl+C, nada fica na quarentena. Na próxima execução, `tools/fixture-quarantine-sweep.mjs`:
+  - **apaga** os parciais `.parcial`;
+  - move as demais sobras para `reprovadas\`;
+  - recusa links e pastas inesperadas.
 - **Nunca** compartilhar `raw\`, `quarentena\` ou `reprovadas\`.
 
 Validado com dados sintéticos adversariais (`test/anonymizer-adversarial.test.mjs`, `test/anonymizer.test.mjs`, `test-vap/fixture-parity.test.mjs`):
@@ -48,6 +67,14 @@ Validado com dados sintéticos adversariais (`test/anonymizer-adversarial.test.m
 - `__proto__` e `constructor` como chaves;
 - profundidade excessiva e bruto inválido;
 - valores curtos em cabeçalho sensível (`"123"`, `417`, `"!?$%&*!"`, `"assistant"`), substituídos e detectados se permanecerem;
+- revisão 4 (`test/agy15-hardening.test.mjs`):
+  - dado real com cara de substituto;
+  - valores curtos em `metadata`, empresa, nome e argumentos;
+  - sinal de fracionários;
+  - padrões codificados para URL, `Basic`/`Bearer`, chave privada;
+  - travessia, caixa, links e junctions;
+  - colisão, corrida e alteração durante a verificação;
+  - parciais;
 - número e chave desconhecidos numa fixture adulterada;
 - chave desconhecida no nível superior;
 - promoção, reprovação, exceção, pré-condições e sobras da quarentena;
@@ -57,17 +84,27 @@ Também foram confirmados: o mismatch reproduzido, o caso sem divergência sem o
 
 ## 5. Procedimento do operador (Windows, PowerShell)
 
-Pré-requisitos: branch `exp/e2v2-telephony` atualizada; `pnpm install` feito na raiz; os relatórios brutos ainda em `runs\<tentativa>\raw\`.
+Pré-requisitos: branch `exp/e2v2-telephony` atualizada; `pnpm install` feito na raiz; os relatórios brutos ainda em `runs\<attemptId>\raw\`. Os scripts estão em UTF-8 **com BOM** (exigido pelo Windows PowerShell 5.1; `.editorconfig` `[*.ps1]`).
 
 ```powershell
-cd D:\voice-agent-platform-git\experiments\e2v2-telephony
+cd D:\vap-e2v2\experiments\e2v2-telephony
 npm test                       # harness (sem rede)
 npm run test:vap               # paridade com a VAP, inclusive do anonimizador e da promoção
-.\ps\E2V2-Fixtures.ps1 -Attempt <pasta-da-L1> -Label L1
-.\ps\E2V2-Fixtures.ps1 -Attempt <pasta-da-L5> -Label L5
-.\ps\E2V2-Fixtures.ps1 -Attempt <pasta-da-L2> -Label L2
-.\ps\E2V2-Fixtures.ps1 -Attempt <pasta-da-L3> -Label L3
+.\ps\E2V2-Fixtures.ps1 -Attempt <attemptId-da-L1> -Label L1
+.\ps\E2V2-Fixtures.ps1 -Attempt <attemptId-da-L5> -Label L5
+.\ps\E2V2-Fixtures.ps1 -Attempt <attemptId-da-L2> -Label L2
+.\ps\E2V2-Fixtures.ps1 -Attempt <attemptId-da-L3> -Label L3
 ```
+
+### 5.1 Nova geração sem sobrescrever as fixtures anteriores
+
+O script **recusa** gerar se `runs\fixtures\Lx.json` já existir. Para gerar com a revisão 4, **preserve** a pasta anterior renomeando-a. Nada é apagado:
+
+```powershell
+Rename-Item .\runs\fixtures ("fixtures-rev3-" + (Get-Date -Format yyyyMMdd-HHmm))
+```
+
+As fixtures antigas continuam no Windows, ignoradas pelo Git e **não compartilháveis**. Se alguma fixture nova for reprovada, ela fica em `reprovadas\` só no Windows; use fixtures sintéticas e trate a pendência na B2-0.
 
 Se a verificação **reprovar**, a fixture vai para `runs\fixtures\reprovadas\`. Envie só o veredito impresso, que não contém valores.
 

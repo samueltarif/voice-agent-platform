@@ -4,6 +4,7 @@
  * de confirmação digitada. Uso: node tools/run.mjs L1
  * Contingência: $env:E2V2_JUSTIFICATION = "<capacidade inconclusiva e motivo>"
  */
+import { assertAttemptId } from '../src/local-paths.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
@@ -33,7 +34,7 @@ const typedPhrase = (
 rl.close();
 
 const scrub = secretsOf(config);
-const runDir = (id) => join(config.runsDir, id);
+const runDir = (id) => join(config.runsDir, assertAttemptId(id));
 const result = await runExperiment(
   {
     config,

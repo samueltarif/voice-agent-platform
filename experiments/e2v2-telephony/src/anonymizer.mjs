@@ -30,7 +30,11 @@
  *   conhecida (correspondência EXATA, `NUMERIC_KEYS`) mantidos se |n| < 10^7;
  *   qualquer ocorrência em contexto sensível ⇒ substituído em todo o arquivo;
  *   demais ⇒ sintéticos do mesmo tipo (inteiro/fracionário);
- * - profundidade acima de `MAX_DEPTH` ⇒ erro (nada é gerado).
+ * - profundidade acima de `MAX_DEPTH` ⇒ erro (nada é gerado);
+ * - revisão 4 (10/12/2026, AGY-15): `metadata`, dados de contato/empresa,
+ *   `name` que não é ferramenta e argumentos de ferramenta não estruturais são
+ *   contexto sensível (`childSensitive`, regra única com a verificação);
+ *   fracionários negativos mantêm o sinal; substitutos com no máximo 6 dígitos.
  */
 import { TOOL_NAMES } from './agent-spec.mjs';
 
@@ -78,13 +82,29 @@ export const NUMERIC_KEYS = new Set([
 /** Chaves de data-hora (época) deslocadas (correspondência exata). */
 export const EPOCH_KEYS = new Set(['ts', 'call_metrics/call_end_ts', 'started_at']);
 
-export const ALIAS = /^(txt|id|redigido|num|chave)-\d+x*$/;
+/** Forma exata dos substitutos gerados (contador de até 6 dígitos; preenchimento `x`). */
+export const ALIAS = /^(txt|id|redigido|num|chave)-\d{1,6}x*$/;
+export const MAX_ALIAS_COUNTER = 999_999;
 export const PRESERVED_STRINGS = new Set([...STRUCTURAL_VALUES, ...KNOWN_TOOLS, ...KNOWN_KEYS]);
 /** Compatibilidade: valores mantidos (para as verificações). */
 export const ALLOWED_STRINGS = PRESERVED_STRINGS;
 
 export const SENSITIVE_KEY =
-  /token|secret|passw|authori|auth|cookie|credential|signature|api.?key|private|bearer|header|phone|telefone|email|e-mail|cpf|cnpj|address|endereco|recording|voip|url|uri|webhook|link|^ip$|carrier/i;
+  /token|secret|passw|authori|auth|cookie|credential|signature|api.?key|private|bearer|header|phone|telefone|email|e-mail|cpf|cnpj|address|endereco|recording|voip|url|uri|webhook|link|^ip$|carrier|metadata|variables|extra_prompt|custom_param|company|empresa|employer|nome|cargo|job.?title|contact/i;
+/** Argumentos de ferramenta estruturais (dia, revisão e opção da oferta); os demais são conteúdo sensível. */
+export const STRUCTURAL_ARG_KEYS = new Set(['day', 'listRevision', 'option']);
+const ARGUMENT_CONTAINERS = new Set(['params', 'arguments']);
+
+/**
+ * Sensibilidade de um campo (regra ÚNICA, usada também pela verificação):
+ * herdada do pai; chave sensível; argumento de ferramenta não estrutural; ou
+ * `name` cujo valor não é nome de ferramenta conhecido (nome de pessoa/empresa).
+ */
+export function childSensitive(parentKey, key, value, parentSensitive) {
+  if (parentSensitive || SENSITIVE_KEY.test(key)) return true;
+  if (ARGUMENT_CONTAINERS.has(parentKey) && !STRUCTURAL_ARG_KEYS.has(key)) return true;
+  return key === 'name' && !(typeof value === 'string' && KNOWN_TOOLS.has(value));
+}
 const ID_KEY = /(^|_)(id|sid)$/i;
 const SENSITIVE_VALUE = [
   /[a-z][a-z0-9+.-]*:\/\//i,
@@ -93,6 +113,9 @@ const SENSITIVE_VALUE = [
   /\bCA[0-9a-f]{32}\b/,
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i,
   /\b[A-Za-z0-9_-]{24,}\b/,
+  /\b(Basic|Bearer)\s+[A-Za-z0-9+/=._~-]{6,}/i,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /%[0-9a-f]{2}/i,
 ];
 export const MAX_DEPTH = 64;
 export const MAX_PRESERVED_NUMBER = 10_000_000;
@@ -157,7 +180,7 @@ export function createAnonymizer() {
         for (const item of value) visit(item, key, sensitive, depth + 1);
       } else if (isObject(value)) {
         for (const [k, v] of Object.entries(value)) {
-          const inner = sensitive || SENSITIVE_KEY.test(k);
+          const inner = childSensitive(key, k, v, sensitive);
           noteString(k, inner ? 'redigido' : 'chave', false);
           visit(v, k, inner, depth + 1);
         }
@@ -216,7 +239,7 @@ export function createAnonymizer() {
       let floatSeq = 0;
       const freshNumber = (integer, sign) => {
         for (;;) {
-          const candidate = integer ? sign * (INT_ALIAS_BASE + ++intSeq) : ++floatSeq + 0.5;
+          const candidate = sign * (integer ? INT_ALIAS_BASE + ++intSeq : ++floatSeq + 0.5);
           if ((integer ? intSeq : floatSeq) >= ALIAS_SPAN)
             throw new AnonymizationError('substitutos numéricos esgotados');
           if (!usedNumbers.has(candidate) && !owner.has(`number:${candidate}`)) {
@@ -263,7 +286,9 @@ export function createAnonymizer() {
         const { kind } = strings.get(text);
         let alias;
         do {
-          alias = `${kind}-${next(kind)}`;
+          const counter = next(kind);
+          if (counter > MAX_ALIAS_COUNTER) throw new AnonymizationError('substitutos esgotados');
+          alias = `${kind}-${counter}`;
           if (text.length > 4000) alias = alias.padEnd(text.length, 'x');
         } while (rawStrings.has(alias) || owner.has(`string:${alias}`));
         aliasMap.set(text, claim(alias, `s:${text}`));

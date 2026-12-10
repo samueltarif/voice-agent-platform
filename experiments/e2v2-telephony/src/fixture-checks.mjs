@@ -28,7 +28,7 @@ import {
   KNOWN_KEYS,
   MAX_PRESERVED_NUMBER,
   NUMERIC_KEYS,
-  SENSITIVE_KEY,
+  childSensitive,
   isPreservedString,
 } from './anonymizer.mjs';
 
@@ -178,7 +178,11 @@ function collect(value) {
   return { strings, numbers };
 }
 
+// Texto do bruto examinado por SUBSTRING (≥ 4 caracteres, fora da lista mantida). Texto do bruto com
+// cara de substituto NÃO é isento (ponto cego AGY-15): é examinado por igualdade exata, porque o
+// anonimizador nunca emite um substituto igual a um valor do bruto.
 const sensitiveText = (text) => text.length >= 4 && !isPreservedString(text) && !ALIAS.test(text);
+const aliasLikeRaw = (text) => ALIAS.test(text) || /^(txt|id|redigido|num|chave)-\d+x*$/.test(text);
 
 /**
  * Valores (strings não vazias e números) que o bruto tem em CONTEXTO SENSÍVEL,
@@ -187,18 +191,19 @@ const sensitiveText = (text) => text.length >= 4 && !isPreservedString(text) && 
  */
 function sensitiveRawValues(raw) {
   const found = [];
-  const visit = (value, sensitive, path) => {
-    if (Array.isArray(value)) value.forEach((item, i) => visit(item, sensitive, `${path}[${i}]`));
+  const visit = (value, sensitive, path, key) => {
+    if (Array.isArray(value))
+      value.forEach((item, i) => visit(item, sensitive, `${path}[${i}]`, key));
     else if (isObject(value)) {
       for (const [k, v] of Object.entries(value))
-        visit(v, sensitive || SENSITIVE_KEY.test(k), `${path}.${safeKey(k)}`);
+        visit(v, childSensitive(key, k, v, sensitive), `${path}.${safeKey(k)}`, k);
     } else if (typeof value === 'string') {
       const parsed = sensitive ? undefined : jsonContainer(value);
-      if (parsed) visit(parsed, false, `${path}<json>`);
+      if (parsed) visit(parsed, false, `${path}<json>`, key);
       else if (sensitive && value !== '') found.push({ value, path });
     } else if (typeof value === 'number' && sensitive) found.push({ value, path });
   };
-  visit(raw, false, '$');
+  visit(raw, false, '$', '');
   return found;
 }
 
@@ -216,6 +221,9 @@ export function leakPaths(raw, fixture, allowed = undefined) {
   const appears = (text) =>
     target.strings.some((leaf) => leaf.includes(text)) ||
     (/^\d{8,}$/.test(text) && fixtureNumbersAsText.includes(text));
+  const exact = new Set(target.strings);
+  const leaked = (text) =>
+    (sensitiveText(text) && appears(text)) || (aliasLikeRaw(text) && exact.has(text));
   const found = [];
   // Valor sensível do bruto que permanece IDÊNTICO em qualquer valor da fixture — inclusive
   // inteiros pequenos, símbolos, códigos curtos e valores estruturais (o contexto sensível prevalece).
@@ -238,14 +246,14 @@ export function leakPaths(raw, fixture, allowed = undefined) {
     (value, path) => {
       if (typeof value === 'string') {
         const text = value.trim();
-        if (sensitiveText(text) && appears(text)) found.push(path);
+        if (leaked(text)) found.push(path);
       } else if (typeof value === 'number' && Math.abs(value) >= MAX_PRESERVED_NUMBER) {
         if (target.numbers.has(value) || target.strings.some((s) => s.includes(String(value))))
           found.push(path);
       }
     },
     (key, path) => {
-      if (sensitiveText(key) && appears(key)) found.push(`${path}<chave>`);
+      if (leaked(key)) found.push(`${path}<chave>`);
     },
   );
   return found;
@@ -258,7 +266,19 @@ const PATTERNS = {
   CALL_SID: /\bCA[0-9a-f]{32}\b/,
   UUID: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i,
   TOKEN: /\b[A-Za-z0-9_-]{24,}\b/,
+  CREDENCIAL_HTTP: /\b(Basic|Bearer)\s+[A-Za-z0-9+/=._~-]{6,}/i,
+  CHAVE_PRIVADA: /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
 };
+
+/** Texto e, se houver codificação de URL, também a forma decodificada (AGY-15). */
+function forms(text) {
+  if (!/%[0-9a-f]{2}/i.test(text)) return [text];
+  try {
+    return [text, decodeURIComponent(text)];
+  } catch {
+    return [text];
+  }
+}
 
 /** Padrões sensíveis em chaves e valores da fixture (caminho + tipo de achado). */
 export function patternFindings(fixture) {
@@ -266,7 +286,7 @@ export function patternFindings(fixture) {
   const scan = (text, path) => {
     if (typeof text !== 'string' || ALIAS.test(text) || isPreservedString(text)) return;
     for (const [kind, re] of Object.entries(PATTERNS))
-      if (re.test(text)) findings.push({ path, kind });
+      if (forms(text).some((form) => re.test(form))) findings.push({ path, kind });
   };
   traverse(fixture, scan, (key, path) => scan(key, `${path}<chave>`));
   return findings;
@@ -296,7 +316,7 @@ const isNumberAlias = (n) =>
   (Number.isInteger(n) &&
     Math.abs(n) > INT_ALIAS_BASE &&
     Math.abs(n) < INT_ALIAS_BASE + ALIAS_SPAN) ||
-  (!Number.isInteger(n) && n > 0 && n < ALIAS_SPAN && n % 1 === 0.5);
+  (!Number.isInteger(n) && Math.abs(n) < ALIAS_SPAN && Math.abs(n) % 1 === 0.5);
 
 /** Números da fixture fora das categorias permitidas (só caminhos). */
 export function unexpectedNumbers(fixture) {

@@ -8,7 +8,12 @@
  * Não importa nada da VAP, não acessa banco e não tem efeito comercial.
  */
 import { createServer } from 'node:http';
-import { REPORT_CREDENTIAL_HEADER, TOOL_CREDENTIAL_HEADER, sameHash } from '../src/credentials.mjs';
+import {
+  REPORT_CREDENTIAL_HEADER,
+  TOOL_CREDENTIAL_HEADER,
+  credentialState,
+  sameHash,
+} from '../src/credentials.mjs';
 import { inspectReport } from '../src/report-inspect.mjs';
 import { validTwilioSignature } from '../src/twilio-client.mjs';
 import {
@@ -73,24 +78,42 @@ async function handleTool(req, res, lab, name) {
   return reply(res, 200, response);
 }
 
+/**
+ * Autenticação do relatório (e do `extra_prompt_webhook`), falha fechada (AGY-15):
+ * credencial expirada ou revogada ⇒ recusa; query e cabeçalho apontando
+ * tentativas diferentes, ou um válido e o outro inválido ⇒ `CONFLICT` (recusa).
+ */
 function reportAuth(req, url, lab) {
   const query = singleQuery(url);
   const header = req.headers[REPORT_CREDENTIAL_HEADER];
   const attempts = [...lab.registry.attempts.values()];
   const byQuery = attempts.find((a) => sameHash(query.t, a.reportHash)) ?? null;
   const byHeader = attempts.find((a) => sameHash(header, a.reportHash)) ?? null;
+  const queryAuth = query.t !== undefined ? (byQuery ? 'VALID' : 'INVALID') : 'ABSENT';
+  const headerAuth = header !== undefined ? (byHeader ? 'VALID' : 'INVALID') : 'ABSENT';
+  const candidate = byQuery ?? byHeader;
+  const conflict =
+    (byQuery && byHeader && byQuery !== byHeader) ||
+    (candidate && (queryAuth === 'INVALID' || headerAuth === 'INVALID'));
+  const state = candidate ? credentialState(candidate) : 'UNKNOWN';
+  const accepted = Boolean(candidate) && !conflict && state === 'VALID';
   return {
-    token: byQuery ? query.t : byHeader ? header : null,
-    attempt: byQuery ?? byHeader,
-    queryAuth: query.t !== undefined ? (byQuery ? 'VALID' : 'INVALID') : 'ABSENT',
-    headerAuth: header !== undefined ? (byHeader ? 'VALID' : 'INVALID') : 'ABSENT',
+    token: accepted ? (byQuery ? query.t : header) : null,
+    attempt: accepted ? candidate : null,
+    rejection: accepted ? null : conflict ? 'CONFLICT' : state,
+    queryAuth,
+    headerAuth,
   };
 }
 
 async function handleReport(req, res, lab, url) {
   const auth = reportAuth(req, url, lab);
   if (req.method !== 'POST' || !auth.attempt) {
-    lab.log('report_rejected', { queryAuth: auth.queryAuth, headerAuth: auth.headerAuth });
+    lab.log('report_rejected', {
+      queryAuth: auth.queryAuth,
+      headerAuth: auth.headerAuth,
+      rejection: auth.rejection,
+    });
     return reply(res, 401, { status: 'UNAUTHORIZED' });
   }
   const raw = await readBody(req, REPORT_BODY_LIMIT);
@@ -132,7 +155,10 @@ async function handleExtraPrompt(req, res, lab, url) {
 async function handleTwilioStatus(req, res, lab, url) {
   const query = singleQuery(url);
   const attempt = [...lab.registry.attempts.values()].find((a) => sameHash(query.t, a.statusHash));
-  if (req.method !== 'POST' || !attempt) return reply(res, 401, { status: 'UNAUTHORIZED' });
+  if (req.method !== 'POST' || !attempt || credentialState(attempt) !== 'VALID') {
+    lab.log('status_rejected', { rejection: attempt ? credentialState(attempt) : 'UNKNOWN' });
+    return reply(res, 401, { status: 'UNAUTHORIZED' });
+  }
   const params = Object.fromEntries(new URLSearchParams(await readBody(req, TOOL_BODY_LIMIT)));
   const signedUrl = new URL(`${url.pathname}${url.search}`, lab.publicBaseUrl).toString();
   const sigCheck = lab.twilioAuthToken

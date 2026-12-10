@@ -16,7 +16,7 @@ winget install --id Cloudflare.cloudflared # se o preflight avisar que falta
 ```
 
 **Aprendizados da execução de 07/12/2026 (Windows):**
-- Se uma chamada ao fornecedor falhar com `SELF_SIGNED_CERT_IN_CHAIN` (proxy ou antivírus com certificado corporativo), defina `$env:NODE_USE_SYSTEM_CA = '1'` só nas janelas B e C (Node 24 usa então os certificados do Windows, **mantendo a validação TLS**) e remova ao final. **Nunca** desative a validação TLS (`NODE_TLS_REJECT_UNAUTHORIZED` e similares).
+- Se uma chamada ao fornecedor falhar com `SELF_SIGNED_CERT_IN_CHAIN` (proxy ou antivírus com certificado corporativo), defina `$env:NODE_USE_SYSTEM_CA = '1'` só nas janelas B e C (Node 24 usa então os certificados do Windows, **mantendo a validação TLS**) e remova ao final (`. .\ps\E2V2-Clear.ps1` remove `NODE_USE_SYSTEM_CA` desde 10/12/2026). **Nunca** desative a validação TLS (`NODE_TLS_REJECT_UNAUTHORIZED` e similares).
 - No `--import` do carregador TypeScript (§5), use barras normais no caminho (`./packages/database/src/test-support/typescript-source-loader.mjs`).
 
 Escolha uma **voz não premium** no painel da Millis (o TTS premium custou ~3× na E2-V) e anote `provider` e `voice_id`.

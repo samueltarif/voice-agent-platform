@@ -7,19 +7,23 @@
  *   GET   /health
  */
 import { createServer } from 'node:http';
+import { isAttemptId } from '../src/local-paths.mjs';
 import { TOOL_BODY_LIMIT, parseJson, readBody, reply } from './http.mjs';
 
 const REQUIRED = ['attemptId', 'experimentId', 'toolHash', 'reportHash', 'statusHash', 'expiresAt'];
 
 async function route(req, res, lab, url) {
   if (url.pathname === '/health') return reply(res, 200, { status: 'OK' });
-  const match = /^\/attempts(?:\/([0-9a-f-]{36}))?(\/revoke)?$/.exec(url.pathname);
-  if (!match) return reply(res, 404, { status: 'NOT_FOUND' });
+  const match = /^\/attempts(?:\/([^/]+))?(\/revoke)?$/.exec(url.pathname);
+  if (!match || (match[1] !== undefined && !isAttemptId(match[1])))
+    return reply(res, 404, { status: 'NOT_FOUND' });
   const [, id, revoke] = match;
   if (!id && req.method === 'POST') {
     const body = parseJson(await readBody(req, TOOL_BODY_LIMIT)).value ?? {};
     const missing = REQUIRED.filter((key) => typeof body[key] !== 'string' || !body[key]);
     if (missing.length > 0) return reply(res, 400, { status: 'INVALID', missing });
+    if (!isAttemptId(body.attemptId))
+      return reply(res, 400, { status: 'INVALID', invalid: ['attemptId'] });
     lab.register(body);
     return reply(res, 201, { status: 'REGISTERED', attemptId: body.attemptId });
   }
