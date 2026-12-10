@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -13,6 +12,7 @@ import {
   unexpectedStrings,
 } from '../src/fixture-checks.mjs';
 import { PLANTED, syntheticReport } from './anonymizer-synthetic.mjs';
+import { explain, runNode } from './subprocess.mjs';
 
 const raw = syntheticReport();
 const fixture = createAnonymizer().anonymize(raw);
@@ -145,15 +145,18 @@ test('determinístico; o verificador acusa vazamento e padrões plantados', () =
 test('CLI só grava na quarentena, fora de raw, e nunca sobrescreve', () => {
   const dir = mkdtempSync(join(tmpdir(), 'e2v2-anon-'));
   const input = join(dir, 'raw', 'report-1.json');
-  spawnSync('node', ['-e', `require('fs').mkdirSync(${JSON.stringify(join(dir, 'raw'))})`]);
+  mkdirSync(join(dir, 'raw'));
   writeFileSync(input, JSON.stringify(raw));
-  const run = (out) =>
-    spawnSync(process.execPath, ['tools/anonymize-report.mjs', input, out], { encoding: 'utf8' });
-  assert.equal(run(join(dir, 'saida.json')).status, 2);
-  assert.equal(run(join(dir, 'fixtures', 'L2.json')).status, 2, 'fora da quarentena');
-  assert.equal(run(join(dir, 'raw', 'fixtures', 'quarentena', 'x.json')).status, 2);
-  const ok = run(join(dir, 'fixtures', 'quarentena', 'L2.json'));
-  assert.equal(ok.status, 0, ok.stderr);
+  const run = (out) => runNode(['tools/anonymize-report.mjs', input, out]);
+  const expectStatus = (out, status, label) => {
+    const result = run(out);
+    assert.equal(result.status, status, explain(label, result));
+    return result;
+  };
+  expectStatus(join(dir, 'saida.json'), 2, 'saída fora de fixtures');
+  expectStatus(join(dir, 'fixtures', 'L2.json'), 2, 'fora da quarentena');
+  expectStatus(join(dir, 'raw', 'fixtures', 'quarentena', 'x.json'), 2, 'dentro de raw');
+  const ok = expectStatus(join(dir, 'fixtures', 'quarentena', 'L2.json'), 0, 'quarentena válida');
   assert.equal(ok.stdout.includes('Roberto'), false);
-  assert.equal(run(join(dir, 'fixtures', 'quarentena', 'L2.json')).status, 2);
+  expectStatus(join(dir, 'fixtures', 'quarentena', 'L2.json'), 2, 'não sobrescreve');
 });

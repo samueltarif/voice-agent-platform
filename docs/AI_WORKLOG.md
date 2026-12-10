@@ -19873,3 +19873,11 @@ Todas as afirmações sobre o provedor TypeSafe foram auditadas individualmente 
 - **DOCUMENTOS**: `DECISIONS_LOG` (DEC-080; nota sinalizada na DEC-079), plano dos blocos (cabeçalho, §4, §8.1, §8.6, §11), requisito de naturalidade (§8), `PROJECT_STATUS`, `AI_CONTEXT`, `docs/ROADMAP.md`, `docs/research/e2v2/README.md` e `E2V2_RESULTS.md` (nota de encerramento). Lacunas do Bloco 1 preservadas.
 - **INTEGRAÇÃO**: PR única **#187** aberta (merge não autorizado); revisão do diff acumulado (73 arquivos, só `docs/` e `experiments/e2v2-telephony/`), varredura de segredos (só valores fictícios), `.gitignore` conferido, harness 75/0, paridade 17/0, ensaio a seco 12 OK / 0 falhas; gate Linux no HEAD final registrado na PR.
 - **NÃO FEITO**: Bloco 2, merge, ligações, créditos, agentes, bancos persistentes, Knowledge v2, execução sobre relatórios reais.
+
+## 2026-12-10 — PR #187: correção pontual de compatibilidade Windows nos testes de subprocesso — Claude
+
+- **ORIGEM**: revalidação Windows do operador no HEAD `bc44c60` (Node v24.20.0): harness 75/0; paridade com a VAP 15/2. As duas falhas vinham de `test-vap/fixture-parity.test.mjs`: `spawnSync` com status null porque `new URL(...).pathname` produz `cwd` "/D:/vap-e2v2/" (ENOENT); com "D:\vap-e2v2\", status 0.
+- **CORREÇÃO** (só testes): novo `test/subprocess.mjs`, que resolve `HARNESS_DIR`/`REPO_ROOT` com `fileURLToPath`, executa `process.execPath` com `cwd` explícito e gera diagnóstico (status, sinal, erro de inicialização, Node/plataforma, cwd, args, fim de stdout/stderr) para as mensagens das assertions. Aplicado em `fixture-parity` (o `ROOT` da falha), `anonymizer.test` (removido `spawnSync('node', …)` dependente do PATH; os subprocessos não dependem mais do diretório de execução) e `anonymizer-adversarial`. Regressão em `test/subprocess.test.mjs` (`fileURLToPath(..., { windows: true })` × `pathname`; inicialização nos diretórios resolvidos; ENOENT visível no diagnóstico).
+- **VARREDURA**: nenhuma outra ocorrência equivalente. Os outros `URL`/`pathname` do harness são HTTP/WebSocket ou objetos `URL` entregues ao `fs`.
+- **NÃO ALTERADO**: lógica do anonimizador, ferramentas, PowerShell, planejamento, plataforma.
+- **VALIDAÇÃO**: harness 78/0, paridade 17/0, ensaio a seco, lint, formatação e gate Linux no novo HEAD (registrado na PR #187). Revalidação Windows pendente (operador).

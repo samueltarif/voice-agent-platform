@@ -4,7 +4,6 @@
  * (`npm run test:vap`). Só dados sintéticos e a amostra já anonimizada da E2-V.
  */
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -22,12 +21,14 @@ import { ALLOWED_STRINGS, KNOWN_TOOLS, createAnonymizer } from '../src/anonymize
 import { checkFixture } from '../src/fixture-verdict.mjs';
 import { analyzeWithVap } from '../src/vap-analysis.mjs';
 import { syntheticReport } from '../test/anonymizer-synthetic.mjs';
+import { REPO_ROOT, explain, runNode } from '../test/subprocess.mjs';
 
 const SAMPLE = new URL(
   '../../../docs/research/e2v/E2V_SESSION_REPORT_SAMPLE.anonymized.json',
   import.meta.url,
 );
-const ROOT = new URL('../../../', import.meta.url).pathname;
+// `fileURLToPath` (em test/subprocess.mjs): `URL.pathname` quebrava no Windows ("/D:/...", ENOENT).
+const ROOT = REPO_ROOT;
 const HARNESS = 'experiments/e2v2-telephony';
 const LOADER = './packages/database/src/test-support/typescript-source-loader.mjs';
 const deps = { integrations, contracts, allowed: ALLOWED_STRINGS, knownTools: KNOWN_TOOLS };
@@ -106,18 +107,20 @@ test('ponta a ponta: quarentena → verificação pela VAP → promoção só se
   writeFileSync(raw, JSON.stringify(syntheticReport({ withMismatch: true })));
   const q = join(dir, 'fixtures', 'quarentena', 'L2.json');
   const final = join(dir, 'fixtures', 'L2.json');
-  const node = (args) => spawnSync(process.execPath, args, { encoding: 'utf8', cwd: ROOT });
+  const node = (args) => runNode(args, { cwd: ROOT });
   const loader = ['--experimental-transform-types', '--no-warnings', '--import', LOADER];
-  assert.equal(node([`${HARNESS}/tools/anonymize-report.mjs`, raw, q]).status, 0);
+  const gen = node([`${HARNESS}/tools/anonymize-report.mjs`, raw, q]);
+  assert.equal(gen.status, 0, explain('anonimização L2', gen));
   const ok = node([...loader, `${HARNESS}/tools/fixture-check.mjs`, raw, q, '--promover', final]);
-  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
-  assert.equal(existsSync(final) && !existsSync(q), true);
+  assert.equal(ok.status, 0, explain('verificação e promoção L2', ok));
+  assert.equal(existsSync(final) && !existsSync(q), true, explain('promoção L2', ok));
 
   const leakedRaw = join(dir, 'raw', 'report-2.json');
   const report = syntheticReport({ withMismatch: true });
   writeFileSync(leakedRaw, JSON.stringify(report));
   const q2 = join(dir, 'fixtures', 'quarentena', 'L3.json');
-  assert.equal(node([`${HARNESS}/tools/anonymize-report.mjs`, leakedRaw, q2]).status, 0);
+  const gen2 = node([`${HARNESS}/tools/anonymize-report.mjs`, leakedRaw, q2]);
+  assert.equal(gen2.status, 0, explain('anonimização L3', gen2));
   const tampered = JSON.parse(readFileSync(q2, 'utf8'));
   tampered.chat[1].content = report.chat[1].content;
   writeFileSync(q2, JSON.stringify(tampered));
@@ -129,8 +132,12 @@ test('ponta a ponta: quarentena → verificação pela VAP → promoção só se
     '--promover',
     join(dir, 'fixtures', 'L3.json'),
   ]);
-  assert.equal(bad.status, 1);
-  assert.equal(existsSync(join(dir, 'fixtures', 'L3.json')) || existsSync(q2), false);
+  assert.equal(bad.status, 1, explain('verificação L3 adulterada (esperado 1)', bad));
+  assert.equal(
+    existsSync(join(dir, 'fixtures', 'L3.json')) || existsSync(q2),
+    false,
+    explain('L3 adulterada não promovida', bad),
+  );
   assert.equal(readdirSync(join(dir, 'fixtures', 'reprovadas')).length, 1);
   assert.equal(`${bad.stdout}${bad.stderr}`.includes('Roberto'), false, 'veredito sem valores');
 });
@@ -142,23 +149,18 @@ test('revisão 3: CLI sem --promover lê os dois argumentos e não move nada', (
   const fixture = join(dir, 'fixture.json');
   writeFileSync(fixture, fixtureOf(JSON.parse(readFileSync(raw, 'utf8'))));
   const loader = ['--experimental-transform-types', '--no-warnings', '--import', LOADER];
-  const run = spawnSync(
-    process.execPath,
-    [...loader, `${HARNESS}/tools/fixture-check.mjs`, raw, fixture],
-    { encoding: 'utf8', cwd: ROOT },
-  );
-  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const run = runNode([...loader, `${HARNESS}/tools/fixture-check.mjs`, raw, fixture], {
+    cwd: ROOT,
+  });
+  assert.equal(run.status, 0, explain('fixture-check sem --promover', run));
   assert.equal(JSON.parse(run.stdout).status, 'APROVADA');
   assert.equal(existsSync(fixture), true);
-  const missing = spawnSync(
-    process.execPath,
-    [...loader, `${HARNESS}/tools/fixture-check.mjs`, raw],
-    {
-      encoding: 'utf8',
-      cwd: ROOT,
-    },
+  const missing = runNode([...loader, `${HARNESS}/tools/fixture-check.mjs`, raw], { cwd: ROOT });
+  assert.equal(
+    missing.status,
+    2,
+    explain('fixture-check sem a fixture (esperado uso = 2)', missing),
   );
-  assert.equal(missing.status, 2, 'sem a fixture ⇒ uso');
 });
 
 test('revisão 3: caso reproduzido — fixture antiga (valores sensíveis mantidos) é REPROVADA', () => {

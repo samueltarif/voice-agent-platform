@@ -3,7 +3,6 @@
  * (achados 1–6 de 07/12/2026). Nenhum dado real; nada acessa rede.
  */
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -24,6 +23,7 @@ import {
 } from '../src/fixture-checks.mjs';
 import { promoteOrReject, sweepQuarantine } from '../src/fixture-promotion.mjs';
 import { syntheticReport } from './anonymizer-synthetic.mjs';
+import { explain, runNode } from './subprocess.mjs';
 
 const EMAIL = 'ana.souza@cliente-ficticio.exemplo.com.br';
 const PHONE = 11955550123;
@@ -187,10 +187,8 @@ test('achado 6: estrutura que não se pode garantir ⇒ erro (profundidade) e na
   const input = join(dir, 'bruto.json');
   writeFileSync(input, text({ chat: [deep] }));
   const out = join(dir, 'fixtures', 'quarentena', 'L2.json');
-  const run = spawnSync(process.execPath, ['tools/anonymize-report.mjs', input, out], {
-    encoding: 'utf8',
-  });
-  assert.equal(run.status, 1);
+  const run = runNode(['tools/anonymize-report.mjs', input, out]);
+  assert.equal(run.status, 1, explain('profundidade excessiva (esperado 1)', run));
   assert.equal(existsSync(out) || existsSync(`${out}.parcial`), false);
   assert.equal(run.stderr.includes('fim'), false);
 });
@@ -200,10 +198,8 @@ test('achado 6: bruto inválido falha sem imprimir trecho do conteúdo', () => {
   const input = join(dir, 'bruto.json');
   writeFileSync(input, '{"chat": "Roberto Lima segredo');
   const out = join(dir, 'fixtures', 'quarentena', 'L2.json');
-  const run = spawnSync(process.execPath, ['tools/anonymize-report.mjs', input, out], {
-    encoding: 'utf8',
-  });
-  assert.equal(run.status, 1);
+  const run = runNode(['tools/anonymize-report.mjs', input, out]);
+  assert.equal(run.status, 1, explain('bruto inválido (esperado 1; dados sintéticos)', run));
   assert.equal(`${run.stdout}${run.stderr}`.includes('Roberto'), false);
   assert.equal(existsSync(out), false);
 });
@@ -296,12 +292,8 @@ test('achado 5: pré-condições e sobras de interrupção', () => {
   const moved = sweepQuarantine(join(t.dir, 'fixtures', 'quarentena'));
   assert.equal(moved.length, 1);
   assert.equal(readdirSync(join(t.dir, 'fixtures', 'quarentena')).length, 0);
-  const sweep = spawnSync(
-    process.execPath,
-    ['tools/fixture-quarantine-sweep.mjs', join(t.dir, 'outra')],
-    { encoding: 'utf8' },
-  );
-  assert.equal(sweep.status, 2, 'varredura só aceita .../fixtures/quarentena');
+  const sweep = runNode(['tools/fixture-quarantine-sweep.mjs', join(t.dir, 'outra')]);
+  assert.equal(sweep.status, 2, explain('varredura só aceita .../fixtures/quarentena', sweep));
 });
 
 const REPRO = {
