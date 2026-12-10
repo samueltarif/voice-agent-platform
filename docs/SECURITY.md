@@ -312,4 +312,3 @@ Controles em vigor no web (BFF) e na API. **Não liberam a exposição pública*
 | Normalização defensiva das rotas de cadastro | **Incorporada** (caixa, barras repetidas, barra final) |
 | Redação de chaves com sufixo `api-key` | **Incorporada** |
 | Erros 502/503/504 na Base de Conhecimento sem mensagem interna | **Incorporada** (status preservado, texto genérico) |
-
