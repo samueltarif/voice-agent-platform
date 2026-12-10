@@ -14,3 +14,7 @@ node_modules/**
 .turbo/**
 coverage/**
 pnpm-lock.yaml
+
+# Evidência local privada do harness E2-V2 (relatórios brutos, fixtures e
+# resultados, inclusive em UTF-16). Ignorada pelo Git; nunca formatar nem ler.
+experiments/e2v2-telephony/runs/

@@ -1,6 +1,12 @@
 # Voice Agent Platform — Estado vivo do projeto
 
-> **Última verificação no repositório:** 07/12/2026 (consolidação documental da DEC-078 — organização em três blocos; `origin/main` `d319904e044ca0ca3620c48c3dd34ead0cf3003a`, sem mudanças desde 02/12/2026; PRs abertas: só #150–#155); antes, 02/12/2026 (merge da #184, E2 simplificada: `origin/main` `ee238786c291aaaf2ec3aea5ee35e477adf85cf1`, pais `e842ea9` e `1d05b0f`, árvore `f564575` idêntica à do HEAD aprovado `1d05b0f`; #182 e #183 encerradas como substituídas); antes, 26/11/2026 (merge da #180, E2 PR 1: `origin/main` `210014539c0f1bb5c2a7535548f6a8852015f35a`, árvore idêntica à do HEAD auditado `5b1c1c3`; gate Linux pós-merge 3.017 / 45 / 0); antes, 26/11/2026 (merge da #179, registro da E0/E1: `origin/main` `05d0252f2c0d56ac45abdc5d80338f4f3b75db18`, só `docs/` em relação a `e0cded7`; início da E2 PR 1); antes, 26/11/2026 (integração da E0/E1; `origin/main` `e0cded7d1279104e07928a896b495e0c2da1ff36`); antes, 26/11/2026 (autorização condicionada de merge; `origin/main` `755aa37` antes da integração); 25/11/2026 (registro da E0/E1, `origin/main` `755aa37`); antes, 23/11/2026, por volta das 11h45 (horário de Brasília), contra a `origin/main` `ccfa46f5d96321f78c5193de9f8acf93f333704f` (merge da #173, B2c) e a API de PRs do GitHub. Verificações anteriores: 18/11/2026 às 12h30 (`4806def`) e 08h05 (`e36e65a`); 17/11/2026 às 14h10, 14h35 e 17h00.
+> **Última verificação no repositório:** 10/12/2026 (DEC-081, finalização da #187): `origin/main` = `59c0194235e3987e86db81cc55e6f32582b7b7d3`, sem mudanças; única PR aberta: **#187** (`exp/e2v2-telephony`; antes desta entrega em `953352b2b180e39cadf1726cd8f2a06ce5eb5ccc`, com as correções AGY-09/AGY-15 e esta atualização documental em commits posteriores), **merge não autorizado**.
+>
+> *Verificação anterior:* 07/12/2026, 16h39 (DEC-080): `main` `59c0194`; #187 aberta em `bc44c60`.
+>
+> *Verificação anterior:* 07/12/2026, 13h44 (consolidação do Bloco 1 — E2-V2, DEC-079): `origin/main` `59c0194`; branch experimental em `45d8928`, não integrada.
+>
+> *Verificação anterior:* 07/12/2026 (consolidação documental da DEC-078 — organização em três blocos; `origin/main` `d319904e044ca0ca3620c48c3dd34ead0cf3003a`, sem mudanças desde 02/12/2026; PRs abertas: só #150–#155); antes, 02/12/2026 (merge da #184, E2 simplificada: `origin/main` `ee238786c291aaaf2ec3aea5ee35e477adf85cf1`, pais `e842ea9` e `1d05b0f`, árvore `f564575` idêntica à do HEAD aprovado `1d05b0f`; #182 e #183 encerradas como substituídas); antes, 26/11/2026 (merge da #180, E2 PR 1: `origin/main` `210014539c0f1bb5c2a7535548f6a8852015f35a`, árvore idêntica à do HEAD auditado `5b1c1c3`; gate Linux pós-merge 3.017 / 45 / 0); antes, 26/11/2026 (merge da #179, registro da E0/E1: `origin/main` `05d0252f2c0d56ac45abdc5d80338f4f3b75db18`, só `docs/` em relação a `e0cded7`; início da E2 PR 1); antes, 26/11/2026 (integração da E0/E1; `origin/main` `e0cded7d1279104e07928a896b495e0c2da1ff36`); antes, 26/11/2026 (autorização condicionada de merge; `origin/main` `755aa37` antes da integração); 25/11/2026 (registro da E0/E1, `origin/main` `755aa37`); antes, 23/11/2026, por volta das 11h45 (horário de Brasília), contra a `origin/main` `ccfa46f5d96321f78c5193de9f8acf93f333704f` (merge da #173, B2c) e a API de PRs do GitHub. Verificações anteriores: 18/11/2026 às 12h30 (`4806def`) e 08h05 (`e36e65a`); 17/11/2026 às 14h10, 14h35 e 17h00.
 > Este é um documento de acompanhamento e **não prova o estado em tempo real**. Antes de afirmar status atual, confira Git, PRs e decisões. Em caso de divergência, Git, código, testes observados e `docs/DECISIONS_LOG.md` prevalecem.
 > **Regra de leitura:** distinga sempre INTEGRADO, TESTADO, AUTORIZADO, PLANEJADO, PENDENTE e NÃO VALIDADO. Um plano não é código entregue, e um gate verde não é produto pronto.
 
@@ -30,7 +36,22 @@ SaaS multiempresa de agentes de voz:
 - **Criar pedidos, agendar serviços, atualizar CRM e abrir chamados só DEPOIS dos testes reais de ligações e mediante nova autorização.**
 - A arquitetura pode prever essas ações, mas não deve implementá-las nem ativá-las ainda.
 
-## 2. Entregas integradas (verificadas em 17/11/2026; atualizadas em 23/11/2026 e 26/11/2026)
+## 2. Entregas integradas (verificadas em 17/11/2026; atualizadas em 23/11/2026, 26/11/2026 e 07/12/2026)
+
+- **PR #186 — consolidação documental da DEC-078:** INTEGRADA em 07/12/2026.
+  - HEAD aprovado `3a88abe411a979f844f8cd8ff16b282d3a56b140`; merge `59c0194235e3987e86db81cc55e6f32582b7b7d3`, com árvore idêntica ao HEAD aprovado (`3c3cf16`).
+  - 18 arquivos, só documentação (`.md`); `git diff --check` e auditoria de segredos aprovados; gate completo não aplicável.
+  - Conteúdo: DEC-078 (três blocos), documento dos blocos, relatório estratégico de 02/12/2026, correções de inconsistências documentais.
+- **PRs #150–#155:** encerradas sem merge em 07/12/2026, por autorização do operador, como substituídas pelo planejamento da DEC-078. Branches, commits e históricos preservados; reaproveitamento indicado em cada PR e no §6 do documento dos blocos.
+- **Bloco 1 — E2-V2 (DEC-079; encerramento formal DEC-080): ENCERRADO COM RESSALVAS, NÃO INTEGRADO À `main`.**
+  - **Não** é aprovação comercial nem validação telefônica completa da VAP; as lacunas do §7 do documento dos blocos continuam abertas. Custo oficial: **US$ 1,34**.
+  - Integração por **PR única #187** (harness + consolidação documental) **aberta em 07/12/2026**; merge depende do gate Windows do operador e de autorização expressa.
+  - Harness e roteiro na branch `exp/e2v2-telephony` (medição de 10/12/2026 no Linux, depois de AGY-09/AGY-15): testes offline 104/0, paridade com o código da VAP 17/0, ensaio a seco 12/12. *(No Windows, em `953352b`: 78/78 e 17/17. Medições anteriores: 75/0 e 17/0 em `4953143`; 52/0, 9/0 e 12/12 na execução.)*
+  - Anonimizador de fixtures (revisão 4, falha fechada). As quatro fixtures da revisão 3 (L1, L2, L3, L5) foram geradas e aprovadas **localmente** pelo operador, com inspeção visual. Elas continuam **só no Windows**, ignoradas pelo Git e não compartilhadas. Nova geração com a revisão 4 sem sobrescrever (`FIXTURES.md` §5.1). Análise: L1 `COMPLETE`/`TIMELINE`, sem ocorrências; L2, L3 e L5 `COMPLETE`/`UNKNOWN`/`FUNCTION_CALLS_MISMATCH`.
+  - Superauditorias encerradas (DEC-081): Claude, 28 achados; Antigravity, 22 achados novos; inventário de 62 funcionalidades. As decisões D-01 a D-12 e as incorporações por grupo estão no plano dos blocos, §12.
+  - 5 ligações reais supervisionadas mais 1 tentativa sem discagem (TLS); US$ 1,34 registrados de US$ 5,00.
+  - Critérios de saída essenciais atendidos **com ressalvas**; itens inconclusivos não aprovados. Detalhes: `docs/research/e2v2/E2V2_RESULTS.md`.
+  - **Não é ligação pela plataforma:** nenhum código da VAP em produção, banco, CRM ou agente existente participou.
 
 - **Base existente:** implementação e testes de:
   - multi-tenant, autenticação e permissões;
@@ -335,6 +356,7 @@ Falta comprovar um atendimento real autorizado, cobrindo:
 - Uma ligação supervisionada, feita **fora da plataforma** pelo operador: Twilio (conta paga, número americano) → `<Connect><Stream>` por WSS → Millis, para o celular verificado do operador.
 - 64 s, `user-ended` (`OBSERVED`); custo US$ 0,2113 = Millis US$ 0,0699 (exibido pela Millis) + Twilio US$ 0,1414 (**calculado por diferença de saldo**, não é fatura); qualidade aprovada pelo operador, com possíveis erros pontuais de reconhecimento e um silêncio de causa não comprovada.
 - **Status: OBSERVED (relato do operador), NÃO VALIDADO de ponta a ponta.** SIP não foi usado nem validado. Nenhuma ferramenta, dado, registro ou cobrança da plataforma participou.
+- **Atualização de 07/12/2026 — Bloco 1 (E2-V2, DEC-079):** 5 ligações supervisionadas **fora da plataforma** (Twilio `<Connect><Stream>` → Millis, agentes temporários, celular do operador). Comprovados: relatório pelo canal telefônico (4/4 atendidas), ferramentas autenticadas por tentativa, agente temporário, correlação no servidor, ligação não atendida sem custo. **Inconclusivos:** opt-out em telefonia, aceite canônico ponta a ponta, reentrega e recuperação do relatório, correlação direta Twilio ↔ Millis, naturalidade, coleta comercial completa. Ligação **pela plataforma**: continua NÃO validada. Detalhes: `docs/research/e2v2/E2V2_RESULTS.md`.
 - Próximo marco planejado: ligação comercial simulada iniciada **pela plataforma**, com qualificação e agendamento de reunião (E1–E6). *(Atualização de 07/12/2026: o caminho até esse marco foi reorganizado em três blocos pela DEC-078 — E2-V2, E3+E4+E5 e E6; ver §9.)* A direção arquitetural das ferramentas foi aprovada, mas, *no registro histórico de 25/11/2026*, **a autorização em vigor cobria só a E0 e a E1 (com as correções da auditoria); a E2 não estava autorizada**. *(Atualização de 26/11/2026: a E2 PR 1 foi autorizada e integrada — #180, merge `2100145`, offline; E2 PR 2/PR 3 e E3–E6 seguem não autorizadas.)*
 
 **Verificação em 17/11/2026 (`c31cd4a`), inferência por busca no código:**
@@ -401,7 +423,34 @@ Componentes de campanha e billing existem no código, mas a operação comercial
 2. ~~Revisar a **B2b** (DEC-069)~~ — **integrada em 18/11/2026** (#170, merge `4806def`; DEC-069 e DEC-070). ~~B2a~~ integrada em 18/11/2026 (#172, `8118a91`; DEC-071) e ~~B2c~~ integrada em 23/11/2026 (#173, `ccfa46f`; DEC-072). **B2d, B2e e B3 não estão autorizadas.** Só depois delas, e das pendências de ativação da §4, se discute ativar a `v2` em agentes, com nova autorização.
 3. Planejar a **I1** e fazer I2/I3 **somente leitura**.
 
-> **Próximo passo (07/12/2026, DEC-078):** a estrutura em três blocos foi **aprovada**; a **execução de cada bloco não está autorizada** e exige autorização expressa própria (o Bloco 1 também exige orçamento). Pendências de decisão do operador: autorização e orçamento do Bloco 1; destino das PRs #150–#155; autorização do Bloco 2 (a E3 pode correr em paralelo ao Bloco 1); NUM-0 antes do Bloco 3. A E2 concluída offline não autoriza ligações, gastos, composição de produção nem operação comercial real.
+> **Ajustes de planejamento (07/12/2026, 14h40):** a avaliação técnica do operador é favorável à continuidade da arquitetura direta Twilio + Millis. O documento dos blocos ganhou:
+> - Bloco 2 em quatro marcos (B2-0+B2-1, B2-2+B2-3, B2-4+B2-5, B2-6+B2-7), com critérios de aceitação, testes e critérios transversais (persistência antes da originação, `OUTCOME_UNKNOWN` sem rediscagem automática, agentes órfãos, recuperação antes da exclusão, reserva e limites, kill switch, barreira concorrente universal a decidir, redação de tokens, tela de ligação supervisionada, preflight do Bloco 3);
+> - configuração comercial por agente e marcos de naturalidade;
+> - Bloco 3 em Gate A, validações complementares e Gate B, cada rodada com autorização e orçamento próprios;
+> - integração da branch por PR única (§8–§11).
+>
+> Anonimizador de fixtures preparado e validado só com dados sintéticos (`experiments/e2v2-telephony/FIXTURES.md`); **não executado** sobre relatórios reais.
+>
+> **Próximo passo (10/12/2026 — DEC-081):**
+> 1. gate Windows completo no HEAD final da #187 e autorização do merge (D-01);
+> 2. PR de manutenção preventiva + CI mínimo, antes das PRs funcionais do Bloco 2 (D-02, D-08, D-10; plano dos blocos §12.1);
+> 3. plano de staging e migrations (D-07);
+> 4. autorização do desenvolvimento funcional do Bloco 2 (quatro grupos, com as incorporações do §12.2);
+> 5. NUM-0 antes do Bloco 3.
+>
+> *Registro anterior (07/12/2026, 16h39 — DEC-080):* Bloco 1 **encerrado formalmente com ressalvas**; decisões de entrada do Bloco 2 **aprovadas**; PR única de integração **#187 aberta, sem merge**. Pendências do operador:
+> 1. gate Windows no HEAD final da #187 e autorização do merge;
+> 2. geração local das quatro fixtures (`experiments/e2v2-telephony/FIXTURES.md`), com revisão manual; fixture reprovada fica em quarentena para a B2-0;
+> 3. autorização do desenvolvimento funcional do Bloco 2 (quatro grupos, B2-0 a B2-7);
+> 4. NUM-0 antes do Bloco 3.
+>
+> *Registro anterior (07/12/2026, 13h44 — consolidação do Bloco 1, DEC-079):* o Bloco 1 foi **executado** e consolidado; o Bloco 2 **não está autorizado**. Pendências de decisão do operador:
+> 1. encerramento formal do Bloco 1, com as ressalvas;
+> 2. decisões de entrada do Bloco 2 (correlação por agente exclusivo como obrigatória; formato conversacional da confirmação de agenda, que altera o texto canônico da DEC-077; escopo da coleta de dados; fixtures dos relatórios reais);
+> 3. autorização do Bloco 2 na organização proposta (`docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §8);
+> 4. NUM-0 antes do Bloco 3.
+>
+> *Registro anterior (07/12/2026, DEC-078):* a estrutura em três blocos foi **aprovada**; a **execução de cada bloco não está autorizada** e exige autorização expressa própria (o Bloco 1 também exige orçamento). Pendências de decisão do operador: autorização e orçamento do Bloco 1; destino das PRs #150–#155; autorização do Bloco 2 (a E3 pode correr em paralelo ao Bloco 1); NUM-0 antes do Bloco 3. A E2 concluída offline não autoriza ligações, gastos, composição de produção nem operação comercial real.
 >
 > *Registro anterior (02/12/2026): nenhuma etapa nova está autorizada. **E3–E6 continuam NÃO autorizadas**; a E3 só começa com autorização expressa do operador. A E2 concluída offline não autoriza ligações, gastos, composição de produção nem operação comercial real.*
 4. Executar **testes reais de ligações** em ambiente controlado e autorizado. *(07/12/2026: Bloco 1 — E2-V2 e Bloco 3 — E6, DEC-078.)*
@@ -415,7 +464,7 @@ Componentes de campanha e billing existem no código, mas a operação comercial
 | **E0** | Registro da ligação WSS, decisões, lacunas da Millis, estratégia de segurança e diagnóstico financeiro (DEC-073) | **INTEGRADA em 26/11/2026** (PR #178, merge `e0cded7`; só documentação) |
 | **E1** | Leads, agendas, disponibilidade, ofertas e reserva transacional de reuniões, offline (DEC-074) | **INTEGRADA e TESTADA em 26/11/2026** (PR #177, HEAD `7f18423`, merge `1f30bc4`; gate Linux pós-merge na main `e0cded7`: 2.917 aprovados / 45 ignorados / 0 falhas; 1ª auditoria: BLOQUEADA, 10 achados corrigidos; 2ª: 4 bloqueantes corrigidos; 3ª: aprovada; gates Linux e Windows: 2.917 aprovados / 45 ignorados / 0 falhas no mesmo SHA — Windows com `VITEST_MAX_WORKERS=1` após 1ª execução com 7 timeouts fora da E1) |
 | **E2** | Ferramentas do agente (consultar e oferecer horários, marcar com confirmação, resultado do lead, opt-out) | **CONCLUÍDA OFFLINE em 02/12/2026** — PR 1 (#180, merge `2100145`) e E2 simplificada (#184, merge `ee23878`; DEC-077) INTEGRADAS e TESTADAS (gates Linux e Windows 3.152 / 45 / 0 no HEAD `1d05b0f`); #182 e #183 encerradas como substituídas. Não autoriza operação comercial real. *Histórico detalhado (PR 2/PR 3, auditorias, checkpoints): §2 e `docs/AI_WORKLOG.md`; linha resumida em 07/12/2026, DEC-078.* |
-| **Bloco 1 — E2-V2** | Validação telefônica dos contratos da conexão direta Twilio → Millis (relatório pelo canal telefônico, correlação de sessão, `agent_config` × agente temporário, credencial por tentativa; opcional: naturalidade e conversão de créditos) | Estrutura APROVADA (DEC-078); execução **NÃO autorizada** (exige autorização e orçamento) |
+| **Bloco 1 — E2-V2** | Validação telefônica dos contratos da conexão direta Twilio → Millis (relatório pelo canal telefônico, correlação de sessão, `agent_config` × agente temporário, credencial por tentativa; opcional: naturalidade e conversão de créditos) | **ENCERRADO com ressalvas em 07/12/2026** (DEC-079 execução, US$ 1,34; DEC-080 encerramento formal). Critérios essenciais atendidos **com ressalvas**; lacunas preservadas; não é aprovação comercial. Integração pela PR única #187, **merge não autorizado**. *Antes: executado; encerramento pendente.* |
 | **Bloco 2 — E3** | Telas e operação humana: **fila de revisão humana** (liberação da barreira de discagem, opt-out pendente), agenda, reuniões, lead, ligação de teste | Estrutura APROVADA; execução **NÃO autorizada** |
 | **Bloco 2 — E4** | Adaptadores: originação Twilio `<Connect><Stream>`, agente na Millis, credencial por tentativa, vínculo `session_id` ↔ `provider_reference`, composição do adaptador do relatório | Estrutura APROVADA; execução **NÃO autorizada**; depende do Bloco 1 |
 | **Bloco 2 — E5** | Montagem fail-closed, gateway HTTPS mínimo separado, worker/agendador reais, reserva financeira obrigatória no disparo, migrations limpas para banco novo | Estrutura APROVADA; execução **NÃO autorizada** |

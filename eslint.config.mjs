@@ -14,6 +14,8 @@ export default tseslint.config(
       '**/coverage/**',
       '**/pnpm-lock.yaml',
       '**/next-env.d.ts',
+      // Evidência local privada do harness E2-V2 (ignorada pelo Git).
+      'experiments/e2v2-telephony/runs/**',
     ],
   },
   // Base configuration for JS/TS

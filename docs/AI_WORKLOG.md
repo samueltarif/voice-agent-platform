@@ -19816,3 +19816,112 @@ Todas as afirmações sobre o provedor TypeSafe foram auditadas individualmente 
 - **COMPLEMENTO**: `DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §5 (riscos residuais da E2 com o bloco responsável, inclusive profundidade 8, e tabela da ocupação do destino conferida em `packages/database/src/repositories/post-call-destination.ts` e `send-time-gates.ts` e no teste "mixed versions" de `scheduling-reaudit184.integration.test.ts`: bloqueio sem E2 só falta entre duas tentativas legadas; reconciliação aberta e órfã da E2 bloqueiam qualquer tentativa da mesma organização) e §6 (avaliação de cada PR a partir dos arquivos e descrições: #150 aproveitamento parcial alto sem o `<Dial><Sip>`; #151 e #152 referência SIP; #153 aproveitar na E4 com atualização; #154 adaptar ao Bloco 1/E6; #155 continua relevante, atualizar na E3); esclarecimento datado no `PROJECT_STATUS.md` §2; relatório de 02/12/2026 preservado em `docs/research/STRATEGIC_CONTEXT_REVIEW_2026-12-02.md`; referências no `AI_CONTEXT.md` e no `ROADMAP.md`.
 - **NÃO ALTERADO**: código, testes, migrations; destino das PRs (decisão do operador); nenhuma PR nova.
 - **VALIDAÇÃO**: `git diff --check`; revisão de links. Sem gate (só documentação). Sem merge, ligações ou gastos.
+
+## 2026-12-07 — Bloco 1 (E2-V2): preparação, execução supervisionada e consolidação (DEC-079) — Claude
+
+- **ORIGEM**: DEC-078; autorizações do operador em 07/12/2026: preparação offline (manhã), complemento da L1 como prospecção B2B da Qualitec ("Camila"), execução das ligações pelo operador e consolidação técnica e documental (13h44, `E2V2-Evidencias.zip`).
+- **PREPARAÇÃO** (branch `exp/e2v2-telephony`, `bf7ba07` → `45d8928`): harness isolado em `experiments/e2v2-telephony/` (portão de armamento, orçamento US$ 5 / parada US$ 4 / US$ 1,50 por ligação, credenciais por tentativa, correlação no servidor, assinatura da Twilio, redação, análise pelo código real da VAP, coleta estruturada C11); testes 52/0, paridade com a VAP 9/0, ensaio a seco 12/12; um defeito de busca por chave herdada (`/tool/constructor`) corrigido com teste de regressão.
+- **EXECUÇÃO** (operador, Windows): L1 (27 s), L5 de contingência (201 s), L2 (126 s), L3 (69 s), L4a sem discagem (TLS `SELF_SIGNED_CERT_IN_CHAIN`, resolvido com `NODE_USE_SYSTEM_CA=1` mantendo a validação) e L4b não atendida; custo registrado US$ 1,34 (componentes US$ 1,3332); 6/6 agentes temporários excluídos; credenciais revogadas; ambiente encerrado.
+- **CONSOLIDAÇÃO**: ZIP lido sem alteração (entradas com barra invertida normalizadas; `resultados.json` em UTF-16); evidência sanitizada em `docs/research/e2v2/evidence/E2V2_EVIDENCE_SANITIZED.json` (sem UUIDs de tentativa, CallSid, session_id, agent_id, saldo absoluto, domínio de e-mail ou tamanho de campos; rastreabilidade por SHA-256); relatório `docs/research/e2v2/E2V2_RESULTS.md` (matriz C1–C11, custos por critério, análise pela VAP, opt-out, naturalidade, Media Bridge, critérios de saída, requisitos, riscos).
+- **CORREÇÕES À LEITURA INICIAL**: (1) C7: o cabeçalho do relatório só foi configurado na L1, onde chegou válido; "ausente" na L5, L2 e L3 era o esperado (variante texto), portanto não há inconsistência observada (n = 1). (2) Custos: o fator saldo/preço da Twilio (1,0664 na L2 e na L3) explica a queda de saldo entre a L5 e a L2; estimativa ≈ US$ 1,36, registro original preservado. (3) `user-ended → UNKNOWN` confirmado no código; `FUNCTION_CALLS_MISMATCH` com causa não determinada (contagens e nomes batem; hipótese principal: `include_metadata` do harness).
+- **DOCUMENTOS**: DEC-079; `PROJECT_STATUS.md` (merge da #186, encerramento de #150–#155, Bloco 1); documento dos blocos §7–§9 (resultado, organização do Bloco 2 em entregas B2-0 a B2-7, cenários do Bloco 3); requisito de naturalidade §6; nota em `E2V_RESEARCH_AND_VALIDATION.md` §8; `AI_CONTEXT.md`; README de `docs/research/e2v2/`; aprendizados no RUNBOOK.
+- **NÃO FEITO**: Bloco 2, correções funcionais, novas ligações, créditos, Docker, banco persistente, agentes existentes, decisões arquiteturais, merge.
+- **VALIDAÇÃO**: proporcional (documentação + 1 JSON): `git diff --check`, prettier no JSON, varredura de identificadores e segredos, conferência de links e de aritmética; sem gate completo.
+
+## 2026-12-07 — Ajustes finais do planejamento e anonimizador de fixtures (pré-encerramento do Bloco 1) — Claude
+
+- **ORIGEM**: revisão do operador sobre o commit `9042f3d` (14h40): avaliação favorável à arquitetura direta Twilio + Millis; pedido de ajustes de planejamento, precisão documental e preparo seguro do anonimizador, sem implementação funcional do Bloco 2.
+- **PLANEJAMENTO** (`docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md`):
+  - §8: B2-0 a B2-7 preservadas em quatro marcos; critérios de aceitação e testes por entrega; tabela de critérios transversais (persistência durável antes da originação, `SEND_STARTED`/`OUTCOME_UNKNOWN` já existentes no coordenador, nenhuma rediscagem automática com resultado desconhecido, agentes órfãos, recuperação do relatório antes da exclusão do agente, reserva e limites, kill switch — inexistente hoje no código de telefonia —, barreira concorrente universal como decisão de entrada, redação de tokens em logs, duplicidade/tardio/conflito, opt-out pendente bloqueando a liberação, profundidade ⇒ INCOMPLETA preservando opt-out, tela de ligação supervisionada, preflight do Bloco 3);
+  - §8.5 configuração comercial por agente; §8.6 marcos de naturalidade;
+  - §9 Gate A, validações complementares e Gate B separados (opt-out pedido pelo interlocutor, registro independente de `agent-ended`);
+  - §10 destino das validações inconclusivas; §11 integração por PR única.
+- **PRECISÃO DOCUMENTAL**: correlação direta Twilio ↔ Millis "não observada nas amostras" (não "inexistente"); opt-out "nenhum registrado, não confirmado se foi pedido"; referências às PRs #150–#155 atualizadas com notas datadas (`docs/ROADMAP.md`, plano §2.2 e §6, nota da DEC-052/053), históricos preservados; requisito de naturalidade §7 (marcos).
+- **ANONIMIZADOR** (`experiments/e2v2-telephony/`): `src/anonymizer.mjs` (contextual, mapa injetivo, lista restrita, `name` só para ferramentas conhecidas, números por chave e datas deslocadas, JSON em string, subárvores sensíveis, mapas dinâmicos), `src/fixture-checks.mjs` e `src/fixture-verdict.mjs` (estrutura e argumentos iguais pela VAP, vazamento só nos valores, padrões, lista permitida; nenhum valor impresso), `tools/anonymize-report.mjs`, `tools/fixture-check.mjs`, `ps/E2V2-Fixtures.ps1`, `FIXTURES.md`; aviso de harness experimental e ligações pagas no README.
+- **AUTORREVISÃO**: três defeitos encontrados e corrigidos antes do commit — falso positivo da varredura sobre os próprios substitutos de dígitos, busca de vazamento que não olhava dentro de JSON serializado e busca que comparava com nomes de chaves preservados (falso positivo na amostra da E2-V); asserção trivial substituída por verificação por lista permitida.
+- **VALIDAÇÃO**: harness 60/0 (8 novos, dados sintéticos adversariais), paridade com a VAP 13/0 (4 novos: mismatch reproduzido, caso sem divergência, amostra da E2-V aprovada, adulterações reprovadas), ensaio a seco OK, prettier e ESLint limpos; PowerShell indisponível neste ambiente (o script `.ps1` não foi executado aqui).
+- **NÃO FEITO**: execução do anonimizador sobre relatórios reais, Bloco 2, ligações, créditos, Docker, banco, agentes existentes, PR, merge.
+
+## 2026-12-07 — Revisão 2 do anonimizador de fixtures (achados 1–6 da revisão do operador) — Claude
+
+- **ORIGEM**: revisão do operador sobre `ea859e2` (15h10): planejamento favorável (sem alterações); seis achados no anonimizador a corrigir antes da integração do Bloco 1.
+- **CORREÇÕES** (`experiments/e2v2-telephony/`):
+  1. chaves: lista fechada `KNOWN_KEYS`; toda outra chave é substituída, inclusive em subárvores sensíveis (e-mail como chave em cabeçalho não sobrevive);
+  2. números: `NUMERIC_KEYS`/`EPOCH_KEYS` por correspondência exata (`cost_center` não preserva telefone) e limite de 10⁷;
+  3. tratamento global por valor (pré-passagem), mapa único com verificação de injetividade; substitutos evitam valores mantidos e qualquer valor do bruto; JSON de mesmo conteúdo e formatação diferente gera saídas distintas;
+  4. propriedades com `defineProperty` (`__proto__`); verificador com `Object.hasOwn`; removido acesso `STRUCTURAL[key]?.has` que quebrava com a chave `constructor`;
+  5. quarentena e promoção (`src/fixture-promotion.mjs`, `fixture-check.mjs --promover`, `tools/fixture-quarantine-sweep.mjs`, PowerShell com `try/finally` e varredura de sobras); escrita atômica da fixture;
+  6. verificação em chaves e valores, inclusive JSON serializado; lista permitida também para chaves e números; chave desconhecida no nível superior reprova; profundidade > 64 ou tipo não suportado ⇒ erro.
+- **ACHADOS ADICIONAIS** corrigidos: caminhos do veredito podiam imprimir chaves reais do bruto (agora `<?>`); mensagens de erro do `JSON.parse` trazem trechos do conteúdo (agora só o tipo do erro é impresso).
+- **VALIDAÇÃO**: harness 71/0 (11 novos adversariais), paridade com a VAP 15/0 (2 novos: chave desconhecida no nível superior reprovada; ponta a ponta quarentena → verificação → promoção/reprovação), amostra da E2-V aprovada; PowerShell indisponível aqui (o `.ps1` não foi executado; os comandos que ele chama foram testados).
+- **NÃO FEITO**: alteração do planejamento, execução sobre relatórios reais, Bloco 2, ligações, créditos, Docker, banco, agentes existentes, PR, merge.
+
+## 2026-12-07 — Revisão 3 do anonimizador: contexto sensível prevalece — Claude
+
+- **ORIGEM**: revisão do operador sobre `9e0adc3` (15h30): achados 1–6 aprovados; problema residual reproduzido com dados sintéticos: em `agent_config.headers`, `"123"`, `417`, `"!?$%&*!"` e `"assistant"` eram mantidos, e nenhuma verificação os acusava.
+- **CORREÇÃO**: contexto sensível prevalece sobre todas as exceções de preservação (inteiros pequenos, valores estruturais, símbolos, códigos curtos), com a decisão tomada uma vez por valor e aplicada em todo o arquivo (injetividade global mantida); só a string vazia é mantida. Chaves com espaço próprio: as estruturais conhecidas continuam mantidas, e as demais são substituídas.
+- **VERIFICAÇÃO**: `leakPaths` acusa (`<sensivel>`, sem imprimir o valor) qualquer valor do bruto em contexto sensível que reapareça idêntico na fixture, inclusive a string JSON inteira.
+- **CLI**: `fixture-check.mjs` sem `--promover` descartava o primeiro argumento (`promoteAt = -1`); corrigido.
+- **VALIDAÇÃO**: harness 75/0 (4 novos), paridade com a VAP 17/0 (2 novos: CLI sem `--promover`; fixture com os quatro valores mantidos REPROVADA com 4 vazamentos). Planejamento não alterado.
+- **NÃO FEITO**: execução sobre relatórios reais, Bloco 2, ligações, créditos, PR, merge.
+
+## 2026-12-07 — DEC-080: encerramento formal do Bloco 1, decisões de entrada do Bloco 2 e preparação da integração — Claude
+
+- **ORIGEM**: aprovação formal do operador (16h39) após revisão técnica de `4953143`.
+- **DECISÕES** (DEC-080): Bloco 1 encerrado com ressalvas (não é aprovação comercial nem validação telefônica completa; custo oficial US$ 1,34); arquitetura direta Twilio + Millis mantida; Media Bridge não implementada, critérios preservados; agente temporário exclusivo por tentativa; confirmação de agenda conversacional com garantias determinísticas (altera só o texto falado da DEC-077); coleta comercial configurável por agente; barreira universal inclusive legado × legado; quatro fixtures geradas localmente com verificação automática e revisão manual; PR única de integração (merge não autorizado); quatro grupos do Bloco 2.
+- **NATURALIDADE**: requisito §8 com provedor, voz, modelo de síntese, estabilidade, similaridade, expressividade, velocidade, temperatura do LLM (separada da voz), volume, prévia, compatibilidade/latência/custo — classificados em comprovado, documentado (OpenAPI da Millis consultada em 07/12/2026: `voice.model` texto livre; `voice.settings` objeto livre que cita só "ElevenLabs stability" e velocidade da Deepgram Aura-2; `llm.temperature` padrão 0,0) e não validado (similaridade, expressividade, volume, prévia). `eleven_multilingual_v2` escolhido depois dos experimentos; nada atribuído a ele. Sem testes pagos.
+- **DOCUMENTOS**: `DECISIONS_LOG` (DEC-080; nota sinalizada na DEC-079), plano dos blocos (cabeçalho, §4, §8.1, §8.6, §11), requisito de naturalidade (§8), `PROJECT_STATUS`, `AI_CONTEXT`, `docs/ROADMAP.md`, `docs/research/e2v2/README.md` e `E2V2_RESULTS.md` (nota de encerramento). Lacunas do Bloco 1 preservadas.
+- **INTEGRAÇÃO**: PR única **#187** aberta (merge não autorizado); revisão do diff acumulado (73 arquivos, só `docs/` e `experiments/e2v2-telephony/`), varredura de segredos (só valores fictícios), `.gitignore` conferido, harness 75/0, paridade 17/0, ensaio a seco 12 OK / 0 falhas; gate Linux no HEAD final registrado na PR.
+- **NÃO FEITO**: Bloco 2, merge, ligações, créditos, agentes, bancos persistentes, Knowledge v2, execução sobre relatórios reais.
+
+## 2026-12-10 — PR #187: correção pontual de compatibilidade Windows nos testes de subprocesso — Claude
+
+- **ORIGEM**: revalidação Windows do operador no HEAD `bc44c60` (Node v24.20.0): harness 75/0; paridade com a VAP 15/2. As duas falhas vinham de `test-vap/fixture-parity.test.mjs`: `spawnSync` com status null porque `new URL(...).pathname` produz `cwd` "/D:/vap-e2v2/" (ENOENT); com "D:\vap-e2v2\", status 0.
+- **CORREÇÃO** (só testes): novo `test/subprocess.mjs`, que resolve `HARNESS_DIR`/`REPO_ROOT` com `fileURLToPath`, executa `process.execPath` com `cwd` explícito e gera diagnóstico (status, sinal, erro de inicialização, Node/plataforma, cwd, args, fim de stdout/stderr) para as mensagens das assertions. Aplicado em `fixture-parity` (o `ROOT` da falha), `anonymizer.test` (removido `spawnSync('node', …)` dependente do PATH; os subprocessos não dependem mais do diretório de execução) e `anonymizer-adversarial`. Regressão em `test/subprocess.test.mjs` (`fileURLToPath(..., { windows: true })` × `pathname`; inicialização nos diretórios resolvidos; ENOENT visível no diagnóstico).
+- **VARREDURA**: nenhuma outra ocorrência equivalente. Os outros `URL`/`pathname` do harness são HTTP/WebSocket ou objetos `URL` entregues ao `fs`.
+- **NÃO ALTERADO**: lógica do anonimizador, ferramentas, PowerShell, planejamento, plataforma.
+- **VALIDAÇÃO**: harness 78/0, paridade 17/0, ensaio a seco, lint, formatação e gate Linux no novo HEAD (registrado na PR #187). Revalidação Windows pendente (operador).
+
+## 2026-12-10 — DEC-081: encerramento das superauditorias e finalização técnica da PR #187 — Claude
+
+- **ORIGEM**: decisão do operador (12h10). As 12 decisões pós-auditoria e o planejamento ampliado foram aprovados; a fase de superauditorias gerais está encerrada.
+- **AGY-09 (PowerShell 5.1)**:
+  - causa reproduzida: sem BOM, o 5.1 lê Windows-1252, e o "Ó" vira U+201C, que funciona como delimitador de string;
+  - scripts em UTF-8 com BOM e `.editorconfig` `[*.ps1]`;
+  - `E2V2-Clear` remove `NODE_USE_SYSTEM_CA` e todas as variáveis do harness;
+  - `E2V2-Fixtures` valida Attempt (UUID), Label e Report e resolve os caminhos com contenção real (caixa, links e junctions) via `tools/resolve-fixture-paths.mjs`;
+  - a varredura apaga `.parcial`.
+- **AGY-15** (cada item reproduzido antes):
+  - marcadores de pasta sem caixa;
+  - ponto cego do ALIAS;
+  - valores curtos em `metadata`, empresa, nome e argumentos (regra única `childSensitive`);
+  - sinal de fracionários;
+  - colisão e corrida na promoção e reprovação (cópia exclusiva, nomes únicos, hash, mesma pasta);
+  - redação de `private_key`/`privateKey`, Basic/Bearer, token em URL (inclusive codificado) e PEM;
+  - credencial expirada, revogada ou conflitante recusada no relatório, `extra_prompt` e status;
+  - `attemptId` validado antes de virar caminho;
+  - temporários do ensaio a seco removidos.
+- **Pendência não bloqueante registrada**: o `.gitattributes` usa `*.{ps1,...}` (chaves não são expandidas pelo Git); os `.ps1` ficam com LF, o que o PowerShell aceita.
+- **DOCUMENTOS**: DEC-081; plano dos blocos (cabeçalho e §12); `PROJECT_STATUS`; `AI_CONTEXT`; `docs/ROADMAP.md`; `FIXTURES.md` (revisão 4, §5.1 nova geração sem sobrescrever); README; RUNBOOK.
+- **VALIDAÇÃO**: harness 104/0 (26 novos), paridade 17/0, ensaio a seco 12/12; gate Linux no HEAD final registrado na PR #187. Gate Windows pendente.
+- **NÃO FEITO**: merge, Bloco 2, ligações, créditos, agentes, bancos persistentes, Knowledge v2, acesso a relatórios brutos ou às fixtures reais.
+
+## 2026-12-10 — PR #187: testes de links portáveis para Windows sem privilégios — Claude
+
+- **ORIGEM**: revalidação Windows do operador em `29d8d13`: scripts PowerShell 5.1 com 0 erros e carga OK; harness 102/2. As duas falhas eram `symlinkSync` → `EPERM` em `test/agy15-hardening.test.mjs` (links simbólicos de arquivo exigem administrador ou modo de desenvolvedor).
+- **CORREÇÃO (só testes)**:
+  - a contenção passa a ser coberta **sempre** por junctions de diretório, que o Windows cria sem privilégios: `raw` da tentativa, a própria tentativa, `fixtures`, a pasta `runs`, item dentro da quarentena, a quarentena inteira e promoção através de junction;
+  - os testes de link simbólico de arquivo continuam em testes próprios, executados onde o sistema permite;
+  - a sonda trata como "não suportado" **apenas** `EPERM` no Windows; qualquer outro erro falha.
+- **MUTAÇÕES**: com as verificações de link desativadas, os testes com junction falham (resolvedor, varredura, promoção). Código de produção do harness inalterado.
+- **NÃO FEITO**: merge, Bloco 2, ligações, gastos.
+
+## 2026-12-10 — PR #187: gate exclui a evidência privada `runs/` — Claude
+
+- **ORIGEM**: gate Windows completo em `366a441` falhou só em `prettier --check .`: o Prettier lia `experiments/e2v2-telephony/runs/` (ignorada pelo `.gitignore` aninhado, que o Prettier não lê), avisava sobre relatórios e fixtures e falhava com `SyntaxError` em `resultados.json` (UTF-16).
+- **CORREÇÃO**:
+  - `.prettierignore` e os `ignores` globais do `eslint.config.mjs` excluem `experiments/e2v2-telephony/runs/` (o ESLint também entrava na pasta);
+  - demais etapas conferidas sem mudança: `typecheck` (só `scripts/` na raiz e pacotes), vitest (`packages/*`, `apps/*`), `check:architecture` e `check:file-size` (só `apps/` e `packages/`) não leem `experiments/`;
+  - teste de regressão `test/gate-ignores.test.mjs`.
+- **VALIDAÇÃO** com arquivos sintéticos (JSON UTF-16 com BOM, JSON e fixture mal formatados, `.mjs` com erro de lint): antes, Prettier saída 2 (mesmo `SyntaxError`) e ESLint saída 1; depois, `prettier --check .` e `eslint .` com saída 0, hashes dos sintéticos inalterados, sintéticos removidos. Harness 110/0, paridade 17/0, ensaio 12/12.
+- **NÃO FEITO**: nenhum relatório real lido, formatado, movido ou apagado; `apps/` e `packages/` inalterados; merge, Bloco 2, ligações, gastos.

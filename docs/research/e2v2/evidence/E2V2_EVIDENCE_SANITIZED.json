@@ -1,0 +1,923 @@
+{
+  "about": "E2-V2 (Bloco 1, DEC-078) — evidência SANITIZADA derivada do E2V2-Evidencias.zip do operador (07/12/2026). Sem UUIDs de tentativa, CallSid, session_id, agent_id, saldo absoluto, domínio de e-mail nem tamanho de campos. Relatórios brutos (raw/) não fizeram parte do ZIP e não são versionados.",
+  "traceability": {
+    "zipSha256": "daea18b682d12716bae4b890c86339eaca99e58ba9fb9e44e341069a58c0870d",
+    "zipEntries": {
+      "L3/run.json": "a823badefeec851fa21910bcf7d6070c30515bf5e00ede120e6eb51e4fec4b68",
+      "L3/summary.json": "e46631479cfff9d4994f9e796da8e2a7a623237310ed80580ca8b0333cd5164f",
+      "L4a (interrompida antes da discagem)/run.json": "4effd72dbb0062b0f2f20b69ecde6fe3fb7354a9c965052260bdc37911a1bf82",
+      "L4a (interrompida antes da discagem)/summary.json": "f004acd8a607699f8c9a510c7d7b89c680dcef40f77f4803a857a3bed8107b56",
+      "L5/run.json": "7d5e22799b246e0b06076765ab40cbf57a1c5c0c995a70d0732344993fdb38cf",
+      "L5/summary.json": "f95374d571dbf5cb2f70a69610e627d752f8f5bb6170f48d50b110676344a4de",
+      "L2/run.json": "d34f5e622168c711c6496c0f42fb1e2adac5958816a2192440d53fa54d27ef7e",
+      "L2/summary.json": "c8d104055d54c41f25883901e8af7dff0f4eeb9e6c565bf872f681de0d56262d",
+      "L4b/run.json": "cea626468d9a834e61d0efd2d8adcdb80b3c41b52a9447d6d5fc82eb4e94bb49",
+      "L4b/summary.json": "2328b014abd0e072aedbd05d1a78e9d6b515e226b0434c9b3a9d1c52674cbe2e",
+      "L1/run.json": "83fd7cda456d1d00d29d34c600c62d3cd1455704df95ee6cb7cb268dba282558",
+      "L1/summary.json": "2c43a05f9d9a753f6404e159f062da439b819688de1de1bf63223ad16f3af5fd",
+      "resultados.json": "aea55cc9b94a666d8630302c04f5391ac5092f97a0b917b1e2f734c61362c7d7"
+    },
+    "encoding": "resultados.json em UTF-16 LE com BOM (lido sem alteração); demais arquivos UTF-8"
+  },
+  "ledgerAsRecorded": {
+    "entries": [
+      {
+        "experimentId": "L1",
+        "at": "2026-12-07T13:51:46.550Z",
+        "twilioUsd": 0.0663,
+        "millisUsd": 0.0348,
+        "totalUsd": 0.1,
+        "source": "DIFEREN├çA DE SALDO (operador)",
+        "recordedAt": "2026-12-07T14:02:07.916Z",
+        "attempt": "L1"
+      },
+      {
+        "experimentId": "L5",
+        "at": "2026-12-07T14:05:06.979Z",
+        "twilioUsd": 0.2652,
+        "millisUsd": 0.2967,
+        "totalUsd": 0.57,
+        "source": "DIFEREN├çA DE SALDO (operador)",
+        "recordedAt": "2026-12-07T14:15:19.114Z",
+        "attempt": "L5"
+      },
+      {
+        "experimentId": "L2",
+        "at": "2026-12-07T14:16:48.690Z",
+        "twilioUsd": 0.2121,
+        "millisUsd": 0.2004,
+        "totalUsd": 0.41,
+        "source": "DIFEREN├çA DE SALDO (operador)",
+        "recordedAt": "2026-12-07T14:33:44.290Z",
+        "attempt": "L2"
+      },
+      {
+        "experimentId": "L3",
+        "at": "2026-12-07T14:36:43.234Z",
+        "twilioUsd": 0.1414,
+        "millisUsd": 0.1163,
+        "totalUsd": 0.26,
+        "source": "DIFEREN├çA DE SALDO (operador)",
+        "recordedAt": "2026-12-07T14:47:22.342Z",
+        "attempt": "L3"
+      },
+      {
+        "experimentId": "L4",
+        "at": "2026-12-07T14:48:11.534Z",
+        "twilioUsd": 0,
+        "millisUsd": 0,
+        "totalUsd": 0,
+        "source": "DIFEREN├çA DE SALDO (operador)",
+        "recordedAt": "2026-12-07T16:18:20.455Z",
+        "attempt": "L4a (interrompida antes da discagem)"
+      },
+      {
+        "experimentId": "L4",
+        "at": "2026-12-07T16:21:17.735Z",
+        "twilioUsd": 0,
+        "millisUsd": 0,
+        "totalUsd": 0,
+        "source": "DIFEREN├çA DE SALDO (operador)",
+        "recordedAt": "2026-12-07T16:24:53.718Z",
+        "attempt": "L4b"
+      }
+    ],
+    "pending": [],
+    "note": "Campo source preservado como gravado; 'DIFEREN├çA' é a leitura em CP850 de 'DIFERENÇA' (efeito de codificação do console Windows)."
+  },
+  "attempts": [
+    {
+      "label": "L1",
+      "experimentId": "L1",
+      "startedAt": "2026-12-07T13:51:46.550Z",
+      "finishedAt": "2026-12-07T13:52:30.471Z",
+      "budgetAtStart": {
+        "spentUsd": 0,
+        "remainingToStopUsd": 4,
+        "reserveUsd": 1.5,
+        "decision": "ALLOWED"
+      },
+      "agentCreation": [
+        {
+          "naturalness": "BASE",
+          "status": 200,
+          "rejected": null
+        }
+      ],
+      "agentDeletion": {
+        "status": 200,
+        "success": true
+      },
+      "credentialsRevoked": true,
+      "twilioCall": {
+        "status": "completed",
+        "duration": "27",
+        "price": null,
+        "priceUnit": "USD",
+        "answeredBy": null
+      },
+      "twilioBalanceDeltaUsd": null,
+      "twilioBalanceObservations": {
+        "before": false,
+        "after": false
+      },
+      "reportsWait": {
+        "deliveries": 1,
+        "waitedMs": 5017,
+        "expectedRetry": false
+      },
+      "reportBackup": null,
+      "counters": {
+        "findSlots": 0,
+        "requestBooking": 0,
+        "optOut": 0,
+        "leadData": 0
+      },
+      "sessionBound": false,
+      "intent": null,
+      "optOutTool": false,
+      "leadData": null,
+      "toolCalls": [],
+      "rejectedToolCalls": [],
+      "reports": [
+        {
+          "at": "2026-12-07T13:52:26.459Z",
+          "delivery": 1,
+          "queryAuth": "VALID",
+          "headerAuth": "VALID",
+          "reply": "OK",
+          "duplicate": false,
+          "correlation": {
+            "outcome": "MATCHED",
+            "via": [
+              "agent_id"
+            ],
+            "tokenCrossCheck": "CONCORDANTE (inferido: MATCHED com token válido exclui TOKEN_DISAGREES; tokenAttemptId foi redigido pelo laboratório por conter \"token\" no nome)"
+          },
+          "inspection": {
+            "bytes": 2923,
+            "topLevelKeys": [
+              "agent_config",
+              "agent_id",
+              "call_analysis",
+              "call_id",
+              "call_metrics/call_end_ts",
+              "call_metrics/utterance_latency",
+              "call_status",
+              "carrier_call_log",
+              "chars_used",
+              "chat",
+              "cost_breakdown",
+              "duration",
+              "error_message",
+              "function_calls",
+              "metadata",
+              "recording",
+              "session_id",
+              "ts",
+              "voip"
+            ],
+            "unknownTopLevelKeys": [],
+            "maxDepth": 4,
+            "chatLength": 3,
+            "roles": {
+              "assistant": 2,
+              "user": 1
+            },
+            "uninspectedPaths": [],
+            "textualPaths": [],
+            "functionCalls": 0,
+            "callStatus": "user-ended",
+            "errorMessage": null,
+            "duration": 27.34885835647583,
+            "hasAgentId": true,
+            "hasCallId": false,
+            "metadataKeys": [],
+            "carrierCallLog": "null",
+            "conservativeIntegrity": "AS_ADAPTER"
+          }
+        }
+      ],
+      "extraPromptCalls": 0,
+      "twilioEvents": [
+        {
+          "at": "2026-12-07T13:51:48.366Z",
+          "CallStatus": "initiated",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": null,
+          "SequenceNumber": "0"
+        },
+        {
+          "at": "2026-12-07T13:51:49.597Z",
+          "CallStatus": "ringing",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": null,
+          "SequenceNumber": "1"
+        },
+        {
+          "at": "2026-12-07T13:51:57.747Z",
+          "CallStatus": "in-progress",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": null,
+          "SequenceNumber": "2"
+        },
+        {
+          "at": "2026-12-07T13:52:24.423Z",
+          "CallStatus": "completed",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": "27",
+          "SequenceNumber": "3"
+        }
+      ]
+    },
+    {
+      "label": "L5",
+      "experimentId": "L5",
+      "startedAt": "2026-12-07T14:05:06.979Z",
+      "finishedAt": "2026-12-07T14:09:09.104Z",
+      "budgetAtStart": {
+        "spentUsd": 0.1,
+        "remainingToStopUsd": 3.9,
+        "reserveUsd": 1.5,
+        "decision": "ALLOWED"
+      },
+      "agentCreation": [
+        {
+          "naturalness": "BASE",
+          "status": 200,
+          "rejected": null
+        }
+      ],
+      "agentDeletion": {
+        "status": 200,
+        "success": true
+      },
+      "credentialsRevoked": true,
+      "twilioCall": {
+        "status": "completed",
+        "duration": "201",
+        "price": "-0.26520",
+        "priceUnit": "USD",
+        "answeredBy": null
+      },
+      "twilioBalanceDeltaUsd": null,
+      "twilioBalanceObservations": {
+        "before": false,
+        "after": true
+      },
+      "reportsWait": {
+        "deliveries": 1,
+        "waitedMs": 3,
+        "expectedRetry": false
+      },
+      "reportBackup": null,
+      "counters": {
+        "findSlots": 0,
+        "requestBooking": 0,
+        "optOut": 0,
+        "leadData": 1
+      },
+      "sessionBound": true,
+      "intent": null,
+      "optOutTool": false,
+      "leadData": {
+        "submissions": 1,
+        "fieldsAccepted": [
+          "company",
+          "email",
+          "name",
+          "need",
+          "productsOfInterest",
+          "role"
+        ],
+        "email": "mascarado; domínio omitido na anonimização (diverge do roteiro fictício)",
+        "productsOfInterest": {
+          "mentioned": [
+            "Instrumentos de pressão"
+          ],
+          "categories": [
+            "PRESSAO"
+          ]
+        },
+        "missing": [
+          "phone"
+        ],
+        "lastInvalid": [
+          {
+            "field": "phone",
+            "reason": "INVALID_MOBILE"
+          }
+        ],
+        "ignoredKeys": []
+      },
+      "toolCalls": [
+        {
+          "at": "2026-12-07T14:08:03.059Z",
+          "tool": "vap_record_lead_data",
+          "args": {
+            "fields": [
+              "company",
+              "email",
+              "name",
+              "need",
+              "phone",
+              "productsOfInterest",
+              "role"
+            ]
+          },
+          "result": "NEEDS_CONFIRMATION",
+          "status": null,
+          "invalid": [
+            {
+              "field": "phone",
+              "reason": "INVALID_MOBILE"
+            }
+          ],
+          "missing": [
+            "phone"
+          ]
+        }
+      ],
+      "rejectedToolCalls": [],
+      "reports": [
+        {
+          "at": "2026-12-07T14:08:50.869Z",
+          "delivery": 1,
+          "queryAuth": "VALID",
+          "headerAuth": "ABSENT",
+          "reply": "OK",
+          "duplicate": false,
+          "correlation": {
+            "outcome": "MATCHED",
+            "via": [
+              "session_id",
+              "agent_id"
+            ],
+            "tokenCrossCheck": "CONCORDANTE (inferido: MATCHED com token válido exclui TOKEN_DISAGREES; tokenAttemptId foi redigido pelo laboratório por conter \"token\" no nome)"
+          },
+          "inspection": {
+            "bytes": 6896,
+            "topLevelKeys": [
+              "agent_config",
+              "agent_id",
+              "call_analysis",
+              "call_id",
+              "call_metrics/call_end_ts",
+              "call_metrics/utterance_latency",
+              "call_status",
+              "carrier_call_log",
+              "chars_used",
+              "chat",
+              "cost_breakdown",
+              "duration",
+              "error_message",
+              "function_calls",
+              "metadata",
+              "recording",
+              "session_id",
+              "ts",
+              "voip"
+            ],
+            "unknownTopLevelKeys": [],
+            "maxDepth": 6,
+            "chatLength": 25,
+            "roles": {
+              "assistant": 13,
+              "user": 11,
+              "tool": 1
+            },
+            "uninspectedPaths": [],
+            "textualPaths": [],
+            "functionCalls": 1,
+            "callStatus": "user-ended",
+            "errorMessage": null,
+            "duration": 203.02758741378784,
+            "hasAgentId": true,
+            "hasCallId": false,
+            "metadataKeys": [],
+            "carrierCallLog": "null",
+            "conservativeIntegrity": "AS_ADAPTER"
+          }
+        }
+      ],
+      "extraPromptCalls": 0,
+      "twilioEvents": [
+        {
+          "at": "2026-12-07T14:05:11.763Z",
+          "CallStatus": "initiated",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": null,
+          "SequenceNumber": "0"
+        },
+        {
+          "at": "2026-12-07T14:05:13.053Z",
+          "CallStatus": "ringing",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": null,
+          "SequenceNumber": "1"
+        },
+        {
+          "at": "2026-12-07T14:05:26.506Z",
+          "CallStatus": "in-progress",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": null,
+          "SequenceNumber": "2"
+        },
+        {
+          "at": "2026-12-07T14:08:47.945Z",
+          "CallStatus": "completed",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": "201",
+          "SequenceNumber": "3"
+        }
+      ]
+    },
+    {
+      "label": "L2",
+      "experimentId": "L2",
+      "startedAt": "2026-12-07T14:16:48.690Z",
+      "finishedAt": "2026-12-07T14:26:21.852Z",
+      "budgetAtStart": {
+        "spentUsd": 0.67,
+        "remainingToStopUsd": 3.33,
+        "reserveUsd": 1.5,
+        "decision": "ALLOWED"
+      },
+      "agentCreation": [
+        {
+          "naturalness": "A_CALMO",
+          "status": 200,
+          "rejected": null
+        }
+      ],
+      "agentDeletion": {
+        "status": 200,
+        "success": true
+      },
+      "credentialsRevoked": true,
+      "twilioCall": {
+        "status": "completed",
+        "duration": "126",
+        "price": "-0.19890",
+        "priceUnit": "USD",
+        "answeredBy": null
+      },
+      "twilioBalanceDeltaUsd": 0.2121,
+      "twilioBalanceObservations": {
+        "before": true,
+        "after": true
+      },
+      "reportsWait": {
+        "deliveries": 1,
+        "waitedMs": 420913,
+        "expectedRetry": true
+      },
+      "reportBackup": null,
+      "counters": {
+        "findSlots": 1,
+        "requestBooking": 1,
+        "optOut": 0,
+        "leadData": 0
+      },
+      "sessionBound": true,
+      "intent": {
+        "listRevision": 1,
+        "option": 1,
+        "startsAt": "2026-12-09T10:00:00-03:00"
+      },
+      "optOutTool": false,
+      "leadData": null,
+      "toolCalls": [
+        {
+          "at": "2026-12-07T14:18:02.959Z",
+          "tool": "vap_find_slots",
+          "args": {},
+          "result": "AVAILABLE",
+          "status": "OFFERED",
+          "invalid": null,
+          "missing": null
+        },
+        {
+          "at": "2026-12-07T14:18:46.065Z",
+          "tool": "vap_request_booking",
+          "args": {
+            "leadConfirmation": "pode confirmar, pode confirmar",
+            "listRevision": 1,
+            "option": 1
+          },
+          "result": "PENDING_CONFIRMATION",
+          "status": "PENDING_CONFIRMATION",
+          "invalid": null,
+          "missing": null
+        }
+      ],
+      "rejectedToolCalls": [],
+      "reports": [
+        {
+          "at": "2026-12-07T14:19:15.686Z",
+          "delivery": 1,
+          "queryAuth": "VALID",
+          "headerAuth": "ABSENT",
+          "reply": "FAIL_500",
+          "duplicate": false,
+          "correlation": {
+            "outcome": "MATCHED",
+            "via": [
+              "session_id",
+              "agent_id"
+            ],
+            "tokenCrossCheck": "CONCORDANTE (inferido: MATCHED com token válido exclui TOKEN_DISAGREES; tokenAttemptId foi redigido pelo laboratório por conter \"token\" no nome)"
+          },
+          "inspection": {
+            "bytes": 9056,
+            "topLevelKeys": [
+              "agent_config",
+              "agent_id",
+              "call_analysis",
+              "call_id",
+              "call_metrics/call_end_ts",
+              "call_metrics/utterance_latency",
+              "call_status",
+              "carrier_call_log",
+              "chars_used",
+              "chat",
+              "cost_breakdown",
+              "duration",
+              "error_message",
+              "function_calls",
+              "metadata",
+              "recording",
+              "session_id",
+              "ts",
+              "voip"
+            ],
+            "unknownTopLevelKeys": [],
+            "maxDepth": 6,
+            "chatLength": 19,
+            "roles": {
+              "assistant": 10,
+              "user": 7,
+              "tool": 2
+            },
+            "uninspectedPaths": [],
+            "textualPaths": [],
+            "functionCalls": 2,
+            "callStatus": "user-ended",
+            "errorMessage": null,
+            "duration": 127.6787621974945,
+            "hasAgentId": true,
+            "hasCallId": false,
+            "metadataKeys": [],
+            "carrierCallLog": "null",
+            "conservativeIntegrity": "AS_ADAPTER"
+          }
+        }
+      ],
+      "extraPromptCalls": 0,
+      "twilioEvents": [
+        {
+          "at": "2026-12-07T14:16:50.593Z",
+          "CallStatus": "initiated",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": null,
+          "SequenceNumber": "0"
+        },
+        {
+          "at": "2026-12-07T14:16:51.758Z",
+          "CallStatus": "ringing",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": null,
+          "SequenceNumber": "1"
+        },
+        {
+          "at": "2026-12-07T14:17:06.838Z",
+          "CallStatus": "in-progress",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": null,
+          "SequenceNumber": "2"
+        },
+        {
+          "at": "2026-12-07T14:19:13.138Z",
+          "CallStatus": "completed",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": "126",
+          "SequenceNumber": "3"
+        }
+      ]
+    },
+    {
+      "label": "L3",
+      "experimentId": "L3",
+      "startedAt": "2026-12-07T14:36:43.234Z",
+      "finishedAt": "2026-12-07T14:45:25.252Z",
+      "budgetAtStart": {
+        "spentUsd": 1.08,
+        "remainingToStopUsd": 2.92,
+        "reserveUsd": 1.5,
+        "decision": "ALLOWED"
+      },
+      "agentCreation": [
+        {
+          "naturalness": "B_DINAMICO",
+          "status": 200,
+          "rejected": null
+        }
+      ],
+      "agentDeletion": {
+        "status": 200,
+        "success": true
+      },
+      "credentialsRevoked": true,
+      "twilioCall": {
+        "status": "completed",
+        "duration": "69",
+        "price": "-0.13260",
+        "priceUnit": "USD",
+        "answeredBy": null
+      },
+      "twilioBalanceDeltaUsd": 0.1414,
+      "twilioBalanceObservations": {
+        "before": true,
+        "after": true
+      },
+      "reportsWait": {
+        "deliveries": 1,
+        "waitedMs": 420935,
+        "expectedRetry": true
+      },
+      "reportBackup": null,
+      "counters": {
+        "findSlots": 2,
+        "requestBooking": 0,
+        "optOut": 0,
+        "leadData": 0
+      },
+      "sessionBound": true,
+      "intent": null,
+      "optOutTool": false,
+      "leadData": null,
+      "toolCalls": [
+        {
+          "at": "2026-12-07T14:37:06.530Z",
+          "tool": "vap_find_slots",
+          "args": {},
+          "result": "TECHNICAL_ERROR",
+          "status": "ERROR",
+          "invalid": null,
+          "missing": null
+        },
+        {
+          "at": "2026-12-07T14:37:20.588Z",
+          "tool": "vap_find_slots",
+          "args": {},
+          "result": "AVAILABLE",
+          "status": "OFFERED",
+          "invalid": null,
+          "missing": null
+        }
+      ],
+      "rejectedToolCalls": [],
+      "reports": [
+        {
+          "at": "2026-12-07T14:38:07.785Z",
+          "delivery": 1,
+          "queryAuth": "VALID",
+          "headerAuth": "ABSENT",
+          "reply": "SLOW",
+          "duplicate": false,
+          "correlation": {
+            "outcome": "MATCHED",
+            "via": [
+              "session_id",
+              "agent_id"
+            ],
+            "tokenCrossCheck": "CONCORDANTE (inferido: MATCHED com token válido exclui TOKEN_DISAGREES; tokenAttemptId foi redigido pelo laboratório por conter \"token\" no nome)"
+          },
+          "inspection": {
+            "bytes": 7690,
+            "topLevelKeys": [
+              "agent_config",
+              "agent_id",
+              "call_analysis",
+              "call_id",
+              "call_metrics/call_end_ts",
+              "call_metrics/utterance_latency",
+              "call_status",
+              "carrier_call_log",
+              "chars_used",
+              "chat",
+              "cost_breakdown",
+              "duration",
+              "error_message",
+              "function_calls",
+              "metadata",
+              "recording",
+              "session_id",
+              "ts",
+              "voip"
+            ],
+            "unknownTopLevelKeys": [],
+            "maxDepth": 6,
+            "chatLength": 15,
+            "roles": {
+              "assistant": 9,
+              "user": 4,
+              "tool": 2
+            },
+            "uninspectedPaths": [],
+            "textualPaths": [],
+            "functionCalls": 2,
+            "callStatus": "timeout",
+            "errorMessage": null,
+            "duration": 69.90077829360962,
+            "hasAgentId": true,
+            "hasCallId": false,
+            "metadataKeys": [],
+            "carrierCallLog": "null",
+            "conservativeIntegrity": "AS_ADAPTER"
+          }
+        }
+      ],
+      "extraPromptCalls": 0,
+      "twilioEvents": [
+        {
+          "at": "2026-12-07T14:36:45.385Z",
+          "CallStatus": "initiated",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": null,
+          "SequenceNumber": "0"
+        },
+        {
+          "at": "2026-12-07T14:36:46.709Z",
+          "CallStatus": "ringing",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": null,
+          "SequenceNumber": "1"
+        },
+        {
+          "at": "2026-12-07T14:36:56.449Z",
+          "CallStatus": "in-progress",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": null,
+          "SequenceNumber": "2"
+        },
+        {
+          "at": "2026-12-07T14:38:05.604Z",
+          "CallStatus": "completed",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": "69",
+          "SequenceNumber": "3"
+        }
+      ]
+    },
+    {
+      "label": "L4a (interrompida antes da discagem)",
+      "experimentId": "L4",
+      "startedAt": "2026-12-07T14:48:11.534Z",
+      "finishedAt": "2026-12-07T14:48:13.554Z",
+      "budgetAtStart": {
+        "spentUsd": 1.34,
+        "remainingToStopUsd": 2.66,
+        "reserveUsd": 0.5,
+        "decision": "ALLOWED"
+      },
+      "agentCreation": [
+        {
+          "naturalness": "BASE",
+          "status": 200,
+          "rejected": null
+        }
+      ],
+      "agentDeletion": {
+        "status": 200,
+        "success": true
+      },
+      "credentialsRevoked": true,
+      "twilioCall": null,
+      "twilioBalanceDeltaUsd": null,
+      "twilioBalanceObservations": {
+        "before": false,
+        "after": false
+      },
+      "reportsWait": null,
+      "reportBackup": null,
+      "counters": {
+        "findSlots": 0,
+        "requestBooking": 0,
+        "optOut": 0,
+        "leadData": 0
+      },
+      "sessionBound": false,
+      "intent": null,
+      "optOutTool": false,
+      "leadData": null,
+      "toolCalls": [],
+      "rejectedToolCalls": [],
+      "reports": [],
+      "extraPromptCalls": 0,
+      "twilioEvents": []
+    },
+    {
+      "label": "L4b",
+      "experimentId": "L4",
+      "startedAt": "2026-12-07T16:21:17.735Z",
+      "finishedAt": "2026-12-07T16:23:10.542Z",
+      "budgetAtStart": {
+        "spentUsd": 1.34,
+        "remainingToStopUsd": 2.66,
+        "reserveUsd": 0.5,
+        "decision": "ALLOWED"
+      },
+      "agentCreation": [
+        {
+          "naturalness": "BASE",
+          "status": 200,
+          "rejected": null
+        }
+      ],
+      "agentDeletion": {
+        "status": 200,
+        "success": true
+      },
+      "credentialsRevoked": true,
+      "twilioCall": {
+        "status": "no-answer",
+        "duration": "0",
+        "price": null,
+        "priceUnit": "USD",
+        "answeredBy": null
+      },
+      "twilioBalanceDeltaUsd": 0.0,
+      "twilioBalanceObservations": {
+        "before": true,
+        "after": true
+      },
+      "reportsWait": {
+        "deliveries": 0,
+        "waitedMs": 90173,
+        "expectedRetry": false
+      },
+      "reportBackup": {
+        "status": 200,
+        "histories": 0,
+        "sessionId": null
+      },
+      "counters": {
+        "findSlots": 0,
+        "requestBooking": 0,
+        "optOut": 0,
+        "leadData": 0
+      },
+      "sessionBound": false,
+      "intent": null,
+      "optOutTool": false,
+      "leadData": null,
+      "toolCalls": [],
+      "rejectedToolCalls": [],
+      "reports": [],
+      "extraPromptCalls": 0,
+      "twilioEvents": [
+        {
+          "at": "2026-12-07T16:21:22.410Z",
+          "CallStatus": "initiated",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": null,
+          "SequenceNumber": "0"
+        },
+        {
+          "at": "2026-12-07T16:21:23.713Z",
+          "CallStatus": "ringing",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": null,
+          "SequenceNumber": "1"
+        },
+        {
+          "at": "2026-12-07T16:21:37.317Z",
+          "CallStatus": "no-answer",
+          "sigCheck": "VALID",
+          "callSidMatches": true,
+          "CallDuration": "0",
+          "SequenceNumber": "2"
+        }
+      ]
+    }
+  ]
+}

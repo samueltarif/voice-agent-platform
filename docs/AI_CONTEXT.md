@@ -3,14 +3,14 @@
 <!--
 AI_CONTEXT_HEADER_START
 CONTEXT_SCHEMA_VERSION: 1.1.0
-LAST_REFRESHED_AT: 2026-12-07
-CONTEXT_BASE_MAIN_SHA: d319904e044ca0ca3620c48c3dd34ead0cf3003a
-CURRENT_PHASE: Phase 8 — pós-E2 (organização em três blocos, DEC-078)
-CURRENT_SLICE: Consolidação documental da DEC-078 (Bloco 1 E2-V2; Bloco 2 E3+E4+E5; Bloco 3 E6); execução de nenhum bloco autorizada
-CONTEXT_UPDATE_BRANCH: docs/reorganizacao-blocos-e2v2-e6
-CONTEXT_UPDATE_PR: 186
-LAST_MERGED_PR_AT_REFRESH: 185
-LAST_MERGE_SHA_AT_REFRESH: d319904e044ca0ca3620c48c3dd34ead0cf3003a
+LAST_REFRESHED_AT: 2026-12-10T12:10-03:00
+CONTEXT_BASE_MAIN_SHA: 59c0194235e3987e86db81cc55e6f32582b7b7d3
+CURRENT_PHASE: Phase 8 — Bloco 1 (E2-V2) encerrado com ressalvas (DEC-079/DEC-080); Bloco 2 não autorizado
+CURRENT_SLICE: PR única #187 de integração do Bloco 1 (exp/e2v2-telephony) aberta, sem merge; decisões de entrada do Bloco 2 aprovadas (DEC-080)
+CONTEXT_UPDATE_BRANCH: exp/e2v2-telephony
+CONTEXT_UPDATE_PR: 187
+LAST_MERGED_PR_AT_REFRESH: 186
+LAST_MERGE_SHA_AT_REFRESH: 59c0194235e3987e86db81cc55e6f32582b7b7d3
 LAST_TESTED_CODE_SHA: 1d05b0f2cdb5239ba8df31824f1dd2846b0af72d
 CONTEXT_STATUS_AT_REFRESH: CURRENT
 CONTEXT_RECONSTRUCTED_FROM_EVIDENCE: YES
@@ -51,15 +51,15 @@ AI_CONTEXT_HEADER_END
 - **E2 PR 1** (#180) e **E2 simplificada** (#184, merge `ee23878`): intenção de agendamento pendente, reconciliação pós-chamada, opt-out preventivo e reconciliado, barreira de discagem, selo da sessão, integridade por fala (DEC-075, DEC-076, DEC-077). **Concluída só offline.**
 - **E2-V** (27/11): 5 experimentos reais em WebSocket de navegador — evidências em `docs/research/e2v/` e `docs/architecture/E2V_RESEARCH_AND_VALIDATION.md`.
 
-## 4. Próxima organização (DEC-078 — estrutura aprovada, execução NÃO autorizada)
+## 4. Organização (DEC-078) e estado dos blocos
 
 | Bloco | Conteúdo |
 | :- | :- |
-| 1 — E2-V2 | Validação telefônica dos contratos da conexão direta (relatório pelo canal telefônico, correlação de sessão, `agent_config` × agente temporário, credencial por tentativa) |
+| 1 — E2-V2 | **Encerrado com ressalvas em 07/12/2026** (DEC-079 execução; DEC-080 encerramento formal; não é aprovação comercial): relatório telefônico, agente temporário, ferramentas autenticadas e correlação comprovados; opt-out, aceite canônico ponta a ponta, reentrega do relatório, naturalidade e coleta completa inconclusivos — `docs/research/e2v2/E2V2_RESULTS.md` |
 | 2 — E3 + E4 + E5 | Telas e fila de revisão humana; adaptadores Twilio/Millis e vínculo de sessão; montagem fail-closed, gateway mínimo, worker/agendador, reserva financeira obrigatória |
 | 3 — E6 | Ligação real supervisionada iniciada pela VAP (Gate A) |
 
-Detalhes: `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md`. PRs abertas #150–#155 (era SIP, DEC-052/053): não integradas como estão (DEC-073); avaliação individual no §6 do documento dos blocos; destino pendente de decisão do operador.
+Detalhes: `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md`. PRs #150–#155 (era SIP, DEC-052/053): **encerradas** em 07/12/2026 como substituídas pela DEC-078, com branches preservadas; reaproveitamento no §6 do documento dos blocos. Proposta de organização do Bloco 2 em entregas: §8 do mesmo documento.
 
 ## 5. Invariantes arquiteturais e de governança
 
@@ -95,7 +95,10 @@ Detalhes: `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md`. PRs abertas #150–#155
 
 ## 9. Próximo passo permitido
 
-- `NEXT_ALLOWED_STEP = HUMAN_DECISION_REQUIRED`: autorização e orçamento do Bloco 1; destino das PRs #150–#155; autorização do Bloco 2 (E3 pode correr em paralelo ao Bloco 1); NUM-0 antes do Bloco 3.
+- Planejamento final do Bloco 2 (quatro marcos, critérios transversais) e do Bloco 3 (Gate A, validações complementares, Gate B): `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §8–§11. Anonimizador de fixtures: `experiments/e2v2-telephony/FIXTURES.md`.
+- Decisões aprovadas (DEC-080): encerramento do Bloco 1; arquitetura direta mantida; sem Media Bridge agora; agente temporário exclusivo por tentativa; confirmação de agenda conversacional determinística; coleta configurável por agente; barreira universal (inclusive legado × legado); fixtures locais com revisão manual; PR única; quatro grupos do Bloco 2. Requisitos de voz e do LLM: `docs/plans/AGENT_CONVERSATIONAL_NATURALNESS_REQUIREMENT.md` §8.
+- Superauditorias encerradas (DEC-081, 10/12/2026): D-01 a D-12 aprovadas. Sem nova auditoria global; implementação com regressão e revisão direcionada. Incorporações por grupo, manutenção preventiva e Blocos 4A/4B/5A/5B: `docs/plans/DEVELOPMENT_BLOCKS_E2V2_E3_E6.md` §12.
+- `NEXT_ALLOWED_STEP = HUMAN_DECISION_REQUIRED`: gate Windows e autorização do merge da PR #187; PR de manutenção preventiva + CI mínimo (D-02/D-08/D-10); plano de staging (D-07); autorização do desenvolvimento funcional do Bloco 2; NUM-0 antes do Bloco 3.
 - Sem autorização: nenhum código, ligação, gasto, merge, migration em banco existente, endpoint público ou configuração de fornecedor.
 
 ## 10. Referências canônicas

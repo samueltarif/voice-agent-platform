@@ -1,0 +1,6 @@
+# Evidência local das ligações: corpos brutos (eco do agent_config com
+# tokens efêmeros), registros e orçamento. Só versões REDIGIDAS e ANONIMIZADAS
+# vão para docs/research/e2v2/, depois de revisadas.
+runs/
+node_modules/
+*.log
