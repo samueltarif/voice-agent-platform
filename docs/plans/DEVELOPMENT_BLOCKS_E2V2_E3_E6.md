@@ -411,6 +411,8 @@ Os relatórios ficam fora do repositório. As descrições dos achados AGY abaix
 
 ### 12.2 Incorporações aos quatro grupos (B2-0 a B2-7 preservados)
 
+> **Status (11/12/2026, DEC-083):** #188 integrada (merge `91e1eaf`); manutenção preventiva encerrada. **Grupo 1 (B2-0 + B2-1) implementado em PR aberta para aprovação**, com diagnóstico das fixtures reais pendente de execução local. Grupos 2 a 4 continuam planejados, **não autorizados**.
+
 | Grupo | Incorporações |
 | :- | :- |
 | **1 — B2-0/B2-1** | AUD-12 e AGY-17:<br>• mapeamento de `user-ended`;<br>• inspeção além da profundidade 8;<br>• chamadas de ferramenta sem fechamento;<br>• limite seguro de profundidade dos argumentos;<br>• distinção entre metadados estruturais e conteúdo não inspecionado;<br>• preservação do opt-out inequívoco.<br>As fixtures reais (revisão 4, `FIXTURES.md` §5.1) ficam só no Windows até nova aprovação; se alguma for reprovada, usar fixtures sintéticas. |

@@ -527,13 +527,27 @@ describe('Millis session report adapter — quarantine and end reasons', () => {
     }
   });
 
-  it('maps only observed statuses; never infers inactivity or disinterest', () => {
-    const endOf = (patch: Record<string, unknown>) =>
-      adapt({ ...sample(), ...patch })!.event.report.endReason;
-    expect(endOf({ call_status: 'completed' })).toBe('UNKNOWN');
-    expect(endOf({ call_status: 'user-ended' })).toBe('UNKNOWN');
-    expect(endOf({ call_status: undefined })).toBe('UNKNOWN');
-    expect(endOf({ error_message: 'boom' })).toBe('ERROR');
+  it('B2-1: maps observed and documented statuses with their evidence; never infers inactivity or disinterest', () => {
+    const endOf = (patch: Record<string, unknown>) => {
+      const out = adapt({ ...sample(), ...patch })!;
+      return [out.event.report.endReason, out.endStatusEvidence];
+    };
+    // Observado em telefonia (E2V2_RESULTS C3): L1, L2, L5 e L3.
+    expect(endOf({ call_status: 'user-ended' })).toEqual(['LEAD_HANGUP', 'OBSERVED']);
+    expect(endOf({ call_status: 'timeout' })).toEqual(['TIMEOUT_UNSPECIFIED', 'OBSERVED']);
+    // Só documentados: mapeados, mas sinalizados como não observados.
+    expect(endOf({ call_status: 'agent-ended' })).toEqual([
+      'AGENT_ENDED',
+      'DOCUMENTED_NOT_OBSERVED',
+    ]);
+    expect(endOf({ call_status: 'error' })).toEqual(['ERROR', 'DOCUMENTED_NOT_OBSERVED']);
+    expect(endOf({ call_status: 'api-ended' })).toEqual(['UNKNOWN', 'DOCUMENTED_NOT_OBSERVED']);
+    // Desconhecido, ausente ou nome de propriedade herdada: nunca mapeado por suposição.
+    expect(endOf({ call_status: 'completed' })).toEqual(['UNKNOWN', 'UNRECOGNIZED']);
+    expect(endOf({ call_status: 'constructor' })).toEqual(['UNKNOWN', 'UNRECOGNIZED']);
+    expect(endOf({ call_status: undefined })).toEqual(['UNKNOWN', 'ABSENT']);
+    expect(endOf({ error_message: 'boom' })[0]).toBe('ERROR');
+    expect(endOf({ call_status: 'user-ended', error_message: 'boom' })[0]).toBe('ERROR');
   });
 
   it('implausible duration or end time fall back safely', () => {

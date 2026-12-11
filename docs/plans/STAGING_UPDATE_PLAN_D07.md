@@ -3,6 +3,7 @@
 > **Status:** proposta para aprovação do operador (DEC-082, 10/12/2026; revisada após a revisão independente da #188). **Nada aqui foi executado. Nenhuma operação no Neon está autorizada.**
 > Nenhuma migration em banco persistente está autorizada (D-07, DEC-081). Este plano não toca o banco original da Qualitec, o banco de homologação `voice_agent_pr157_test` nem o agente Qualitec v4 publicado.
 > **Sequenciamento:** a atualização de staging deve acontecer **antes da B2-7** (montagem supervisionada), mas **não bloqueia** os grupos offline iniciais do Bloco 2 (B2-0 a B2-6), que usam apenas bancos descartáveis.
+> **Adiamento aprovado (11/12/2026, DEC-083):** o operador aprovou adiar a atualização efetiva até o marco anterior à B2-7. Na preparação, valem os ajustes do §7.
 
 ## 1. Situação
 
@@ -64,8 +65,10 @@ Para cada migration, a linha correspondente em `drizzle.__drizzle_migrations` de
 ```sql
 -- Nível e integridade das migrations: comparar as 18 linhas com o §1
 SELECT id, hash, created_at FROM drizzle.__drizzle_migrations ORDER BY created_at;
--- Volume por tabela (contagens, sem conteúdo)
+-- Volume por tabela: n_live_tup é só uma ESTIMATIVA (orientação inicial)
 SELECT relname, n_live_tup FROM pg_stat_user_tables ORDER BY relname;
+-- Preservação comprovada usa contagens EXATAS das tabelas a preservar (antes e depois)
+-- SELECT count(*) FROM <tabela>;  -- uma por tabela, sem conteúdo
 ```
 
 Registrar sem DSN nem dados pessoais:
@@ -92,7 +95,7 @@ Qualquer recriação ou migration corretiva exige **autorização expressa** do 
 2. **Teste de restauração.**
    - Restaurar o dump num PostgreSQL 16 local descartável e conferir as contagens do §3.
    - Um backup sem restauração testada não conta.
-   - Medir o tempo de restauração. O RTO **não é presumido**: é o tempo medido neste passo.
+   - Medir o tempo de restauração LOCAL. Ele **não** é o tempo de recuperação no Neon: o RTO efetivo do Neon só vale se for medido no próprio Neon, com autorização específica.
 3. **Ensaio na cópia restaurada.**
    - Aplicar `runMigrations` com `APP_ENV=staging` e `MIGRATION_DATABASE_URL` da **cópia**.
    - Comparar `pg_dump --schema-only --no-owner` da cópia com o de um banco novo migrado do zero. A diferença deve ser zero.
@@ -117,3 +120,9 @@ Qualquer recriação ou migration corretiva exige **autorização expressa** do 
   - a conferência do §3, feita pelo operador e só quando ele decidir;
   - a decisão A/B/C;
   - a confirmação dos dados a preservar.
+
+## 7. Ajustes aprovados para a preparação (DEC-083)
+
+- A preservação de dados é comprovada por **contagens exatas** (`count(*)`) das tabelas a preservar, antes e depois. `n_live_tup` serve só como estimativa inicial.
+- O tempo de restauração **local** (pg_restore) é registrado separadamente do tempo de recuperação **no Neon**. Nenhum dos dois é presumido a partir do outro.
+- Qualquer operação persistente ou paga (consulta, cópia, branch, restauração ou migration no Neon) exige **autorização específica** do operador. **Nenhuma está autorizada agora.**

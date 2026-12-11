@@ -19997,3 +19997,25 @@ Todas as afirmações sobre o provedor TypeSafe foram auditadas individualmente 
   - 5xx da Base de Conhecimento com status preservado e texto genérico.
   - As demais ficaram registradas em `docs/SECURITY.md` §12, com o marco de cada uma.
 - **NÃO FEITO:** merge, Bloco 2, bancos persistentes, Neon, migrations, ligações, fixtures reais.
+
+## 2026-12-11 — Merge da #188 e Bloco 2, Grupo 1 (B2-0 + B2-1) (DEC-083) — Claude
+
+- **MERGE #188** (autorização expressa, 10h22). Conferências antes do merge: HEAD `76dec77` e base `69e46f3` exatos; `mergeable_state=clean`; CI `success` no mesmo SHA; nenhum arquivo sensível. Merge `91e1eaf`, árvore idêntica; gates não repetidos.
+- **B2-1, adaptador** (`packages/integrations/src/millis/`):
+  - `millis-session-report-scan.ts`: percursos iterativos e limitados (profundidade 8; 2 000 nós por mensagem; argumentos até profundidade 16) e vocabulário de topo.
+  - `millis-session-report-canonical.ts`: forma canônica iterativa (profundidade e 256 KiB), no lugar do `stableJson` recursivo.
+  - Novos `issues`: `STRUCTURE_UNINSPECTED` (histórico incompleto) e `TOOL_CALL_UNCLOSED` (ordem desconhecida).
+  - Novos campos na adaptação: `functionCallDivergences`, `endStatusEvidence` e `unknownFields`.
+  - Fim: `user-ended` ⇒ `LEAD_HANGUP` (OBSERVED); `agent-ended`, `error` e `api-ended` sinalizados `DOCUMENTED_NOT_OBSERVED`. O fim não entra em decisão comercial.
+  - `tool_call_id` passou a ser campo estrutural.
+- **B2-0, diagnóstico:** `src/fixture-diagnosis.mjs`, `tools/diagnose-fixtures.mjs` (`npm run diagnose`) e `FIXTURES.md` §6.
+  - Somente leitura, offline, sem links/junctions, com hash antes e depois.
+  - Saída só estrutural, conferida por lista fechada (`assertSafeOutput`).
+- **Testes:**
+  - `millis-session-report-b2-structure.test.ts` (21) e `millis-session-report-b2-guarantees.test.ts` (17), com o kit sintético `millis-session-report-test-kit.ts`.
+  - `test-vap/fixture-diagnosis.test.mjs` (5): relatório adversarial com segredos plantados → anonimizador real → diagnóstico com categorias `EXTRA_PARAMS` e `ARG_TYPE_DIFFERS`, nenhum valor plantado na saída, junction recusada.
+  - Caracterizações atualizadas, sem enfraquecer: `user-ended` (agora `LEAD_HANGUP`, com a evidência de cada estado) e profundidade (agora `INCOMPLETE` e `vapMatchesRequirement = true`).
+  - Mutações conferidas: profundidade ignorada, perda sem `STRUCTURE_UNINSPECTED`, sem `TOOL_CALL_UNCLOSED` e forma canônica sem limite são todas detectadas.
+- **Causa do `FUNCTION_CALLS_MISMATCH`: NÃO declarada.** Depende da execução local do diagnóstico. A hipótese `include_metadata` (chave extra nos params) é reproduzida e testada só com dados sintéticos.
+- **D-07:** adiamento aprovado; contagens exatas, tempo local separado do Neon, autorização específica.
+- **NÃO FEITO:** Grupos 2 a 4, ligações, créditos, agentes externos, NUM-0, Knowledge v2, bancos persistentes, Neon, fixtures reais.

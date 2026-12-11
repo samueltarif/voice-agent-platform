@@ -9,13 +9,14 @@
   },
   "scripts": {
     "test": "node --test \"test/*.test.mjs\"",
-    "test:vap": "cd ../.. && node --experimental-transform-types --no-warnings --import ./packages/database/src/test-support/typescript-source-loader.mjs --test experiments/e2v2-telephony/test-vap/vap-parity.test.mjs experiments/e2v2-telephony/test-vap/fixture-parity.test.mjs",
+    "test:vap": "cd ../.. && node --experimental-transform-types --no-warnings --import ./packages/database/src/test-support/typescript-source-loader.mjs --test experiments/e2v2-telephony/test-vap/vap-parity.test.mjs experiments/e2v2-telephony/test-vap/fixture-parity.test.mjs experiments/e2v2-telephony/test-vap/fixture-diagnosis.test.mjs",
     "rehearse": "node tools/rehearse.mjs",
     "lab": "node webhook/main.mjs",
     "plan": "node tools/plan.mjs",
     "call": "node tools/run.mjs",
     "budget": "node tools/budget.mjs",
     "results": "node tools/results.mjs",
-    "fixture:anonymize": "node tools/anonymize-report.mjs"
+    "fixture:anonymize": "node tools/anonymize-report.mjs",
+    "diagnose": "cd ../.. && node --experimental-transform-types --no-warnings --import ./packages/database/src/test-support/typescript-source-loader.mjs experiments/e2v2-telephony/tools/diagnose-fixtures.mjs"
   }
 }

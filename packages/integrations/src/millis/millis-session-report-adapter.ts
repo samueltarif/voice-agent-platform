@@ -4,7 +4,10 @@ import type {
   ProviderWebhookNormalizer,
   ProviderWebhookRequest,
 } from '@voice-agent/contracts';
-import { checkFunctionCalls } from './millis-session-report-consistency.js';
+import {
+  checkFunctionCalls,
+  type FunctionCallDivergence,
+} from './millis-session-report-consistency.js';
 import { chatEntries } from './millis-session-report-entries.js';
 import {
   parseMillisSessionReport,
@@ -23,9 +26,13 @@ import {
  * - Ordem: o `chat` coincidiu, mensagem a mensagem, com a linha do tempo do
  *   exp. 5; `TIMELINE` só quando o formato e a conferência cruzada passam,
  *   senão `UNKNOWN` (revisão). Não há timestamps nem marca de interrupção.
- * - Fim: `call_status: "timeout"` ⇒ `TIMEOUT_UNSPECIFIED` (nunca inatividade
- *   ou desinteresse por inferência); `error_message` ⇒ `ERROR`; demais
- *   valores (não observados) ⇒ `UNKNOWN`.
+ * - Fim (B2-1, `END_STATUS_MAP`): `user-ended` ⇒ `LEAD_HANGUP` (observado em
+ *   L1, L2 e L5, encerramento pelo interlocutor); `timeout` ⇒
+ *   `TIMEOUT_UNSPECIFIED` (nunca inatividade nem desinteresse); estados só
+ *   documentados (`agent-ended`, `error`, `api-ended`) são mapeados e
+ *   sinalizados como NÃO observados; `error_message` ⇒ `ERROR`; o resto ⇒
+ *   `UNKNOWN`. O motivo de fim é REGISTRO: nenhuma decisão comercial (aceite,
+ *   opt-out, desinteresse) o usa — desligar não é recusa nem opt-out.
  * - Autenticação NÃO é feita aqui (ver `millis-report-query-token-authenticator.ts`).
  */
 
@@ -34,11 +41,31 @@ export interface MillisSessionReportOptions {
   readonly toolNames?: ReadonlyMap<string, string>;
 }
 
+export type EndStatusEvidence = 'OBSERVED' | 'DOCUMENTED_NOT_OBSERVED' | 'UNRECOGNIZED' | 'ABSENT';
+
 export interface MillisSessionReportAdaptation {
   readonly event: NormalizedSessionReportEvent;
   /** Desvios que tornaram a ordem `UNKNOWN` (diagnóstico; sem dados pessoais). */
   readonly issues: readonly string[];
+  /** B2-0: categorias da divergência `chat` × `function_calls` (sem valores). */
+  readonly functionCallDivergences: readonly FunctionCallDivergence[];
+  /** B2-1: base do motivo de fim (observado em telefonia, só documentado, etc.). */
+  readonly endStatusEvidence: EndStatusEvidence;
+  /** Campos fora do vocabulário observado (diagnóstico; sem efeito na decisão). */
+  readonly unknownFields: { readonly topLevel: number; readonly messages: number };
 }
+
+/**
+ * Valores de `call_status` → motivo neutro. `OBSERVED` = visto em telefonia real
+ * (E2-V2, `E2V2_RESULTS.md` C3); `DOCUMENTED_NOT_OBSERVED` = só documentação.
+ */
+const END_STATUS_MAP: Readonly<Record<string, readonly [PostCallEndReason, EndStatusEvidence]>> = {
+  'user-ended': ['LEAD_HANGUP', 'OBSERVED'],
+  timeout: ['TIMEOUT_UNSPECIFIED', 'OBSERVED'],
+  'agent-ended': ['AGENT_ENDED', 'DOCUMENTED_NOT_OBSERVED'],
+  error: ['ERROR', 'DOCUMENTED_NOT_OBSERVED'],
+  'api-ended': ['UNKNOWN', 'DOCUMENTED_NOT_OBSERVED'],
+};
 
 const MAX_DURATION_SECONDS = 86_400;
 /** Desvios em que uma FALA pode ter sido perdida (A3): histórico incompleto, além de fora de ordem. */
@@ -48,14 +75,20 @@ const SPEECH_LOSS_ISSUES = new Set([
   'UNRECOGNIZED_MESSAGE',
   'TOOL_ARGUMENTS_INVALID',
   'SPEECH_UNREADABLE',
+  'STRUCTURE_UNINSPECTED',
 ]);
 /** 2000-01-01 … 2100-01-01: fora disso a época não é plausível (usa o recebimento). */
 const EPOCH_RANGE = [946_684_800, 4_102_444_800] as const;
 
-function endReasonOf(report: MillisSessionReport): PostCallEndReason {
-  if (report.errorMessage?.trim()) return 'ERROR';
-  if (report.callStatus === 'timeout') return 'TIMEOUT_UNSPECIFIED';
-  return 'UNKNOWN';
+function lookupStatus(status: string | null): readonly [PostCallEndReason, EndStatusEvidence] {
+  if (status === null) return ['UNKNOWN', 'ABSENT'];
+  const mapped = Object.hasOwn(END_STATUS_MAP, status) ? END_STATUS_MAP[status] : undefined;
+  return mapped ?? ['UNKNOWN', 'UNRECOGNIZED'];
+}
+
+function endOf(report: MillisSessionReport): readonly [PostCallEndReason, EndStatusEvidence] {
+  const [reason, evidence] = lookupStatus(report.callStatus);
+  return [report.errorMessage?.trim() ? 'ERROR' : reason, evidence];
 }
 
 function durationOf(report: MillisSessionReport): number | null {
@@ -76,8 +109,13 @@ export function adaptMillisSessionReport(
   const report = parseMillisSessionReport(request.rawBody);
   if (!report) return null;
   const issues = new Set<string>();
-  const { entries, toolCalls } = chatEntries(report, options.toolNames ?? new Map(), issues);
-  checkFunctionCalls(report, toolCalls, issues);
+  const { entries, toolCalls, unknownMessageFields } = chatEntries(
+    report,
+    options.toolNames ?? new Map(),
+    issues,
+  );
+  const functionCallDivergences = checkFunctionCalls(report, toolCalls, issues);
+  const [endReason, endStatusEvidence] = endOf(report);
   const event: NormalizedSessionReportEvent = {
     kind: 'SESSION_REPORT',
     providerEventId: null,
@@ -89,11 +127,17 @@ export function adaptMillisSessionReport(
         ? 'INCOMPLETE'
         : 'COMPLETE',
       entries,
-      endReason: endReasonOf(report),
+      endReason,
       durationSeconds: durationOf(report),
     },
   };
-  return { event, issues: [...issues].sort() };
+  return {
+    event,
+    issues: [...issues].sort(),
+    functionCallDivergences,
+    endStatusEvidence,
+    unknownFields: { topLevel: report.unknownTopLevelKeys, messages: unknownMessageFields },
+  };
 }
 
 /** Normalizador SÓ do canal de relatório; a composição com outros canais é da fiação (E3). */

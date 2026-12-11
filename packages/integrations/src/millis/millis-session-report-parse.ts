@@ -1,4 +1,10 @@
-import { isSilentUtterance } from '@voice-agent/contracts';
+import {
+  countUnknownTopLevelKeys,
+  exceedsDepth,
+  MAX_ARGUMENT_DEPTH,
+  scanForSpeech,
+} from './millis-session-report-scan.js';
+
 /**
  * E2-V / DEC-077 — leitura ESTRUTURAL do relatório pós-chamada (`session_data_webhook`)
  * da Millis. `PROVIDER-UNVERIFIED`: o formato vem de UMA amostra anonimizada
@@ -29,6 +35,14 @@ export type MillisChatMessage =
        * (ex.: `text`) — fala possivelmente fora de `content`.
        */
       readonly speechElsewhere: boolean;
+      /**
+       * B2-1 (AUD-12/AGY-17): parte de um campo não estrutural ficou SEM
+       * inspeção (profundidade ou volume acima do limite). Como não se sabe se
+       * havia fala ali, o histórico é tratado como incompleto.
+       */
+      readonly uninspected: boolean;
+      /** Campos fora do formato observado, sem texto (diagnóstico, não decisão). */
+      readonly unknownFields: number;
     }
   | { readonly role: 'tool'; readonly name: string | null; readonly toolCallId: string | null }
   /** Papel, conteúdo ou chamada fora do formato observado. */
@@ -41,6 +55,8 @@ export interface MillisFunctionCall {
 
 export interface MillisSessionReport {
   readonly sessionId: string;
+  /** Chaves de topo fora do vocabulário observado/documentado (diagnóstico). */
+  readonly unknownTopLevelKeys: number;
   readonly chat: readonly MillisChatMessage[];
   readonly functionCalls: readonly MillisFunctionCall[] | 'ABSENT' | 'INVALID';
   readonly callStatus: string | null;
@@ -80,25 +96,34 @@ function parseToolCalls(value: unknown): MillisChatToolCall[] | null {
 /**
  * Campos estruturais conhecidos de uma mensagem de fala; qualquer outro texto
  * que NÃO seja silêncio pelo critério único (`isSilentUtterance`) pode ser fala.
+ * `tool_call_id` só aparece em resultados, mas é estrutural onde quer que venha.
  */
-const STRUCTURAL_KEYS = new Set(['role', 'content', 'tool_calls', 'name', 'id', 'type']);
+const STRUCTURAL_KEYS = new Set([
+  'role',
+  'content',
+  'tool_calls',
+  'name',
+  'id',
+  'type',
+  'tool_call_id',
+]);
 
-/** Reauditoria 5 (autorrevisão P6): fala em qualquer profundidade (objeto/lista), não só texto direto. */
-function containsSpeech(value: unknown, depth = 0): boolean {
-  if (typeof value === 'string') return !isSilentUtterance(value);
-  if (depth >= 8 || typeof value !== 'object' || value === null) return false;
-  return Object.values(value).some((inner) => containsSpeech(inner, depth + 1));
+function scanMessageFields(item: Record<string, unknown>) {
+  const extra = Object.entries(item).filter(([key]) => !STRUCTURAL_KEYS.has(key));
+  const scan = scanForSpeech(extra.map(([, value]) => value));
+  return {
+    speechElsewhere: scan === 'SPEECH',
+    uninspected: scan === 'UNINSPECTED',
+    unknownFields: extra.length,
+  };
 }
-
-const hasSpeechElsewhere = (item: Record<string, unknown>) =>
-  Object.entries(item).some(([key, value]) => !STRUCTURAL_KEYS.has(key) && containsSpeech(value));
 
 function parseSpeech(item: Record<string, unknown>, content: string | null): MillisChatMessage {
   const role = item.role;
   if (role !== 'user' && role !== 'assistant') return OTHER;
   const toolCalls = parseToolCalls(item.tool_calls);
   if (!toolCalls || (role === 'user' && toolCalls.length > 0)) return OTHER;
-  return { role, content, toolCalls, speechElsewhere: hasSpeechElsewhere(item) };
+  return { role, content, toolCalls, ...scanMessageFields(item) };
 }
 
 function parseMessage(item: unknown): MillisChatMessage {
@@ -111,15 +136,18 @@ function parseMessage(item: unknown): MillisChatMessage {
   return parseSpeech(item, content);
 }
 
+function parseFunctionCall(item: unknown): MillisFunctionCall | null {
+  if (!isRecord(item) || !validToolName(item.name) || !isRecord(item.params)) return null;
+  // Argumentos profundos demais não são comparados (AGY-17): lista inválida ⇒ ordem UNKNOWN.
+  if (exceedsDepth(item.params, MAX_ARGUMENT_DEPTH)) return null;
+  return { name: item.name, params: item.params };
+}
+
 function parseFunctionCalls(value: unknown): MillisSessionReport['functionCalls'] {
   if (value === undefined || value === null) return 'ABSENT';
   if (!Array.isArray(value)) return 'INVALID';
-  const calls: MillisFunctionCall[] = [];
-  for (const item of value) {
-    if (!isRecord(item) || !validToolName(item.name) || !isRecord(item.params)) return 'INVALID';
-    calls.push({ name: item.name, params: item.params });
-  }
-  return calls;
+  const calls = value.map(parseFunctionCall);
+  return calls.every((call) => call !== null) ? (calls as MillisFunctionCall[]) : 'INVALID';
 }
 
 /** `null` = corpo ininteligível ou sem identificador da sessão (quarentena, sem efeito). */
@@ -135,6 +163,7 @@ export function parseMillisSessionReport(rawBody: string): MillisSessionReport |
   if (!sessionId || sessionId.length > MAX_REFERENCE) return null;
   return {
     sessionId,
+    unknownTopLevelKeys: countUnknownTopLevelKeys(body),
     chat: body.chat.map(parseMessage),
     functionCalls: parseFunctionCalls(body.function_calls),
     callStatus: str(body.call_status),

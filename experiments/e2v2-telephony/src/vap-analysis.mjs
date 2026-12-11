@@ -4,8 +4,8 @@
  *
  * Invariantes verificados em cada relatório:
  * - `depthRule`: estrutura não inspecionada por profundidade ⇒ histórico
- *   INCOMPLETO (requisito da E4). Hoje a VAP NÃO aplica: a divergência é
- *   relatada em `depthRule.vapMatchesRequirement`.
+ *   INCOMPLETO (requisito da E4). A VAP aplica desde a B2-1
+ *   (`STRUCTURE_UNINSPECTED`); `depthRule.vapMatchesRequirement` confere.
  * - `optOutPreserved`: opt-out explícito comprovado (ferramenta registrada
  *   no laboratório OU fala inteira classificada como pedido pela VAP) é
  *   mantido mesmo com histórico incompleto (integridade nunca o anula).
@@ -46,6 +46,8 @@ export function analyzeWithVap({ raw, summary, integrations, contracts, received
       integrity: report.integrity,
       ordering: report.ordering,
       issues: adapted.issues,
+      functionCallDivergences: adapted.functionCallDivergences ?? [],
+      endStatusEvidence: adapted.endStatusEvidence ?? null,
       endReason: report.endReason,
       durationSeconds: report.durationSeconds,
       entries: countKinds(report.entries),

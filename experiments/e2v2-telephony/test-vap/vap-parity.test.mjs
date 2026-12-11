@@ -146,14 +146,23 @@ test('opt-out explícito comprovado é preservado mesmo com histórico incomplet
   });
 });
 
-test('lacuna atual (requisito da E4): fala além da profundidade 8 não torna o histórico incompleto', () => {
+test('B2-1 (AUD-12/AGY-17, requisito da E4): fala além da profundidade 8 torna o histórico incompleto', () => {
   let hidden = 'Não me ligue mais';
   for (let i = 0; i < 9; i += 1) hidden = { n: hidden };
   const body = report([{ role: 'user', content: 'Oi', extra: hidden }], []);
   const out = analyze(body);
-  assert.equal(out.vap.integrity, 'COMPLETE');
+  // Antes da B2-1 (lacuna caracterizada): COMPLETE e vapMatchesRequirement = false.
+  assert.equal(out.vap.integrity, 'INCOMPLETE');
+  assert.ok(out.vap.issues.includes('STRUCTURE_UNINSPECTED'));
   assert.equal(out.depthRule.conservativeIntegrity, 'INCOMPLETE');
-  assert.equal(out.depthRule.vapMatchesRequirement, false);
+  assert.equal(out.depthRule.vapMatchesRequirement, true);
+  // A mesma estrutura dentro do limite é inspecionada (fala encontrada ⇒ perda, também incompleto).
+  let shallow = 'Não me ligue mais';
+  for (let i = 0; i < 3; i += 1) shallow = { n: shallow };
+  const inside = analyze(report([{ role: 'user', content: 'Oi', extra: shallow }], []));
+  assert.equal(inside.vap.integrity, 'INCOMPLETE');
+  assert.ok(inside.vap.issues.includes('SPEECH_UNREADABLE'));
+  assert.ok(!inside.vap.issues.includes('STRUCTURE_UNINSPECTED'));
 });
 
 /** L1 Qualitec (Camila): coleta ANTES dos horários; depois do pedido, só o encerramento. */

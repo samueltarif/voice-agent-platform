@@ -1,6 +1,6 @@
 # Voice Agent Platform — Estado vivo do projeto
 
-> **Última verificação no repositório:** 10/12/2026, 15h51 (DEC-082): **#187 integrada** — HEAD aprovado `30dfe7d6abffd0f9f197d88159e75cc09df577dd`, merge `69e46f3fb5e6041327ccedac7227edd4ba7bc053` (pais `59c0194` e `30dfe7d`), árvore idêntica ao HEAD aprovado. PR de manutenção preventiva + CI mínimo (branch `maint/preventive-security-ci`) **aberta para aprovação**, sem merge.
+> **Última verificação no repositório:** 11/12/2026, 10h30 (DEC-083): **#188 integrada** — HEAD aprovado `76dec77f471c4ae332578df06b74c3d6e14f97bc`, merge `91e1eaf80df4e60ff4d1c156794d101a6134db6b` (pais `69e46f3` e `76dec77`), árvore idêntica ao HEAD aprovado. PR do **Bloco 2 — Grupo 1** (branch `feat/b2-group1-report-adapter`) **aberta para aprovação**, sem merge.
 >
 > *Verificação anterior:* 10/12/2026 (DEC-081, finalização da #187): `origin/main` = `59c0194235e3987e86db81cc55e6f32582b7b7d3`; #187 aberta, merge não autorizado.
 >
@@ -38,7 +38,15 @@ SaaS multiempresa de agentes de voz:
 - **Criar pedidos, agendar serviços, atualizar CRM e abrir chamados só DEPOIS dos testes reais de ligações e mediante nova autorização.**
 - A arquitetura pode prever essas ações, mas não deve implementá-las nem ativá-las ainda.
 
-## 2. Entregas integradas (verificadas em 17/11/2026; atualizadas em 23/11/2026, 26/11/2026, 07/12/2026 e 10/12/2026)
+## 2. Entregas integradas (verificadas em 17/11/2026; atualizadas em 23/11/2026, 26/11/2026, 07/12/2026, 10/12/2026 e 11/12/2026)
+
+- **PR #188 — Manutenção preventiva + CI mínimo (DEC-082):** INTEGRADA em 11/12/2026 (DEC-083).
+  - HEAD `76dec77f471c4ae332578df06b74c3d6e14f97bc`; merge `91e1eaf80df4e60ff4d1c156794d101a6134db6b`, árvore idêntica ao HEAD aprovado.
+  - Gates: Linux 3.237 / 45 / 0 e CI do GitHub aprovado no mesmo SHA. Windows PowerShell 5.1 sem privilégios: gate 3.237 / 45 / 0, typecheck e build 14/14, `EGRESS_ATTEMPTS=0`, verificador de dependências 10/10, auditoria EXIT 0, harness 108 / 2 ignorados / 0, paridade 17/17, ensaio 12/12. Bancos preexistentes intactos.
+  - Manutenção preventiva **encerrada**. As ressalvas não bloqueantes seguem com seus marcos (`SECURITY.md` §12).
+- **Bloco 2 — Grupo 1 (B2-0 + B2-1), DEC-083:** EM REVISÃO (PR aberta).
+  - Implementados: adaptador corrigido (AUD-12, AGY-17), classificação do `FUNCTION_CALLS_MISMATCH`, mapeamento de `user-ended`, matriz sintética e ferramenta local de diagnóstico.
+  - Pendente: execução da ferramenta pelo operador sobre as quatro fixtures da revisão 4.
 
 - **PR #187 — Bloco 1 (E2-V2): harness e consolidação documental:** INTEGRADA em 10/12/2026 (DEC-082).
   - HEAD aprovado `30dfe7d6abffd0f9f197d88159e75cc09df577dd`; merge `69e46f3fb5e6041327ccedac7227edd4ba7bc053`, árvore idêntica ao HEAD aprovado; `apps/` e `packages/` inalterados.
@@ -441,7 +449,13 @@ Componentes de campanha e billing existem no código, mas a operação comercial
 >
 > Anonimizador de fixtures preparado e validado só com dados sintéticos (`experiments/e2v2-telephony/FIXTURES.md`); **não executado** sobre relatórios reais.
 >
-> **Próximo passo (10/12/2026 — DEC-082):**
+> **Próximo passo (11/12/2026 — DEC-083):**
+> 1. diagnóstico local das quatro fixtures (`FIXTURES.md` §6), validação Windows e merge da PR do Grupo 1;
+> 2. com a causa do `FUNCTION_CALLS_MISMATCH` comprovada ou declarada indeterminada, reavaliar os critérios (c) e (d) da Media Bridge;
+> 3. autorização do Grupo 2 (B2-2 + B2-3), com retenção definida antes de persistir conteúdo (D-06);
+> 4. staging: atualização efetiva antes da B2-7 (adiamento aprovado); NUM-0 antes do Bloco 3.
+>
+> *Registro anterior (10/12/2026 — DEC-082):*
 > 1. revisão, gate Windows e autorização de merge da PR de manutenção preventiva + CI mínimo;
 > 2. conferência somente leitura de staging e decisão A/B/C do plano D-07 (`docs/plans/STAGING_UPDATE_PLAN_D07.md`);
 > 3. autorização do desenvolvimento funcional do Bloco 2, começando pelo Grupo 1 (B2-0/B2-1, com AUD-12 e AGY-17);

@@ -5,6 +5,7 @@ import {
   type PostCallEntry,
 } from '@voice-agent/contracts';
 import type { MillisChatMessage, MillisSessionReport } from './millis-session-report-parse.js';
+import { exceedsDepth, MAX_ARGUMENT_DEPTH } from './millis-session-report-scan.js';
 
 /**
  * E2-V / DEC-077 — `chat` → entradas neutras, sem inventar evidência:
@@ -29,26 +30,37 @@ export interface ObservedToolCall {
 export interface ChatEntries {
   readonly entries: PostCallEntry[];
   readonly toolCalls: ObservedToolCall[];
+  /** Campos de mensagem fora do formato observado (diagnóstico, sem efeito na decisão). */
+  readonly unknownMessageFields: number;
 }
 
 type Speech = Extract<MillisChatMessage, { role: 'user' | 'assistant' }>;
 type ToolResult = Extract<MillisChatMessage, { role: 'tool' }>;
 
-interface Walk extends ChatEntries {
+interface Walk {
+  readonly entries: PostCallEntry[];
+  readonly toolCalls: ObservedToolCall[];
+  readonly unknownFields: { value: number };
   readonly open: Map<string, string>;
   readonly seen: Set<string>;
   readonly issues: Set<string>;
   readonly toolNames: ReadonlyMap<string, string>;
 }
 
+/** AGY-17: argumentos maiores que isto não são lidos (o relatório inteiro já tem teto no transporte). */
+export const MAX_ARGUMENTS_LENGTH = 64 * 1024;
+
 function parseArguments(raw: string, issues: Set<string>): Record<string, unknown> | null {
-  try {
-    const value: unknown = JSON.parse(raw);
-    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-      return value as Record<string, unknown>;
+  if (raw.length <= MAX_ARGUMENTS_LENGTH) {
+    try {
+      const value: unknown = JSON.parse(raw);
+      const isObject = typeof value === 'object' && value !== null && !Array.isArray(value);
+      if (isObject && !exceedsDepth(value, MAX_ARGUMENT_DEPTH)) {
+        return value as Record<string, unknown>;
+      }
+    } catch {
+      // JSON inválido ou profundo demais para o analisador: tratado abaixo
     }
-  } catch {
-    // tratado abaixo
   }
   issues.add('TOOL_ARGUMENTS_INVALID');
   return null;
@@ -69,6 +81,9 @@ function speechLost(message: Speech): boolean {
 }
 
 function pushText(walk: Walk, message: Speech): void {
+  // B2-1 (AUD-12/AGY-17): estrutura não inspecionada pode esconder fala.
+  if (message.uninspected) walk.issues.add('STRUCTURE_UNINSPECTED');
+  walk.unknownFields.value += message.unknownFields;
   const lost = speechLost(message);
   if (lost) walk.issues.add('SPEECH_UNREADABLE');
   // Silêncio ao lado de uma perda não vira fala; fala válida em `content` é mantida.
@@ -112,6 +127,7 @@ export function chatEntries(
   const walk: Walk = {
     entries: [],
     toolCalls: [],
+    unknownFields: { value: 0 },
     open: new Map(),
     seen: new Set(),
     issues,
@@ -125,9 +141,15 @@ export function chatEntries(
       pushToolCalls(walk, message);
     }
   }
+  // B2-1: chamada sem resultado correspondente (execução não comprovada no histórico).
+  if (walk.open.size > 0) issues.add('TOOL_CALL_UNCLOSED');
   if (walk.entries.length > POST_CALL_MAX_ENTRIES) {
     issues.add('ENTRIES_TRUNCATED');
     walk.entries.length = POST_CALL_MAX_ENTRIES;
   }
-  return { entries: walk.entries, toolCalls: walk.toolCalls };
+  return {
+    entries: walk.entries,
+    toolCalls: walk.toolCalls,
+    unknownMessageFields: walk.unknownFields.value,
+  };
 }
