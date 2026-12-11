@@ -101,4 +101,34 @@ describe('Better Auth Server Flow (Integration)', () => {
     expect(signInResponse.user.email).toBe(email);
     expect(signInResponse.token).toBeDefined();
   });
+
+  it('AUD-07: cadastro público por HTTP é recusado; login HTTP de conta provisionada funciona', async () => {
+    const suffix = Math.random().toString(36).substring(2, 8);
+    const email = `provisionado_${suffix}@example.com`;
+    const password = 'Password123!Secure';
+    await auth.api.signUpEmail({ body: { email, password, name: 'Provisionado' } });
+
+    const headers = { 'content-type': 'application/json', origin: 'http://localhost:3000' };
+    const publicSignUp = await auth.handler(
+      new Request('http://localhost:3000/api/auth/sign-up/email', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ email: `publico_${suffix}@example.com`, password, name: 'Público' }),
+      }),
+    );
+    expect(publicSignUp.status).toBe(403);
+    expect(await publicSignUp.json()).toMatchObject({ code: 'PUBLIC_SIGN_UP_DISABLED' });
+    const rows = await tdb.db.select({ email: user.email }).from(user);
+    expect(rows.some((r) => r.email === `publico_${suffix}@example.com`)).toBe(false);
+
+    const signIn = await auth.handler(
+      new Request('http://localhost:3000/api/auth/sign-in/email', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ email, password }),
+      }),
+    );
+    expect(signIn.status).toBe(200);
+    expect(signIn.headers.get('set-cookie')).toContain('better-auth.session_token');
+  });
 });

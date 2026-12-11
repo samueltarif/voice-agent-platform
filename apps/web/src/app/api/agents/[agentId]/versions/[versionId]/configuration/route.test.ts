@@ -50,7 +50,11 @@ describe('BFF Agent Version Configuration Route (/api/agents/[agentId]/versions/
         `http://localhost:3000/api/agents/${agentId}/versions/${versionId}/configuration`,
         {
           method: 'GET',
-          headers: { origin: 'http://malicious-site.com', host: 'localhost:3000' },
+          headers: {
+            origin: 'http://malicious-site.com',
+            host: 'localhost:3000',
+            'x-agent-studio-org-slug': 'org-alpha',
+          },
         },
       );
 
@@ -72,7 +76,11 @@ describe('BFF Agent Version Configuration Route (/api/agents/[agentId]/versions/
         `http://localhost:3000/api/agents/${agentId}/versions/${versionId}/configuration`,
         {
           method: 'GET',
-          headers: { host: 'localhost:3000' },
+          headers: {
+            host: 'localhost:3000',
+            'x-agent-studio-org-slug': 'org-alpha',
+            origin: 'http://localhost:3000',
+          },
         },
       );
 
@@ -91,7 +99,11 @@ describe('BFF Agent Version Configuration Route (/api/agents/[agentId]/versions/
           `http://localhost:3000/api/agents/${agentId}/versions/${versionId}/configuration`,
           {
             method: 'GET',
-            headers: { host: 'localhost:3000' },
+            headers: {
+              host: 'localhost:3000',
+              'x-agent-studio-org-slug': 'org-alpha',
+              origin: 'http://localhost:3000',
+            },
           },
         );
 
@@ -120,7 +132,11 @@ describe('BFF Agent Version Configuration Route (/api/agents/[agentId]/versions/
           `http://localhost:3000/api/agents/${agentId}/versions/${versionId}/configuration`,
           {
             method: 'GET',
-            headers: { host: 'localhost:3000' },
+            headers: {
+              host: 'localhost:3000',
+              'x-agent-studio-org-slug': 'org-alpha',
+              origin: 'http://localhost:3000',
+            },
           },
         );
 

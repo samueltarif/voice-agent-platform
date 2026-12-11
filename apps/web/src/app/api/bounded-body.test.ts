@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readBoundedBody } from './bounded-body.js';
+import { exceedsJsonDepth, readBoundedBody, readBoundedJson } from './bounded-body.js';
 
 function streamed(chunks: string[]) {
   let pulled = 0;
@@ -38,5 +38,28 @@ describe('readBoundedBody', () => {
     });
     expect(await readBoundedBody(req, 64)).toEqual({ kind: 'TOO_LARGE' });
     expect(req.bodyUsed).toBe(false);
+  });
+});
+
+describe('readBoundedJson (AGY-08)', () => {
+  const post = (body: string) => new Request('http://localhost/x', { method: 'POST', body });
+
+  it('distingue vazio, inválido, grande demais e válido', async () => {
+    expect(await readBoundedJson(post('  '), 64)).toEqual({ kind: 'EMPTY' });
+    expect(await readBoundedJson(post('{"a":'), 64)).toEqual({ kind: 'INVALID' });
+    expect(await readBoundedJson(post(`{"a":"${'x'.repeat(100)}"}`), 64)).toEqual({
+      kind: 'TOO_LARGE',
+    });
+    expect(await readBoundedJson(post('{"a":[1,{"b":2}]}'), 64)).toEqual({
+      kind: 'OK',
+      value: { a: [1, { b: 2 }] },
+    });
+  });
+
+  it('recusa JSON aninhado além da profundidade máxima, sem recursão', async () => {
+    const deep = '['.repeat(40) + ']'.repeat(40);
+    expect(await readBoundedJson(post(deep), 1024)).toEqual({ kind: 'INVALID' });
+    expect(exceedsJsonDepth(JSON.parse('['.repeat(5000) + ']'.repeat(5000)))).toBe(true);
+    expect(exceedsJsonDepth({ a: { b: { c: 1 } } })).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import type { Logger, LogContext } from '@voice-agent/logger';
+import { redactLogText, redactLogValue, type Logger, type LogContext } from '@voice-agent/logger';
 
 export function createApiLogger(component = 'api'): Logger {
   const log = (
@@ -6,12 +6,14 @@ export function createApiLogger(component = 'api'): Logger {
     message: string,
     context?: LogContext,
   ) => {
+    // AGY-06: segredos e dados pessoais nunca chegam à saída de log.
+    const safeContext = context ? (redactLogValue(context) as Record<string, unknown>) : {};
     const entry = {
+      ...safeContext,
       timestamp: new Date().toISOString(),
       level,
       component,
-      message,
-      ...context,
+      message: redactLogText(message),
     };
     if (level === 'error') {
       console.error(JSON.stringify(entry));

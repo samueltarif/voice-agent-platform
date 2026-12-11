@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { auth } from '../../../../lib/auth/auth.js';
 import { switchOrganizationService } from '../../../../lib/organization/switch-organization-service.js';
@@ -44,6 +44,10 @@ vi.mock('../../../../lib/organization/switch-organization-service.js', () => ({
 }));
 
 describe('POST /api/organization/switch', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -99,7 +103,35 @@ describe('POST /api/organization/switch', () => {
     expect(data.error).toContain('Origem da requisição não autorizada');
   });
 
+  it('AGY-05: recusa x-forwarded-host que não é um host confiável', async () => {
+    const req = new NextRequest('http://internal-cluster:3000/api/organization/switch', {
+      method: 'POST',
+      headers: {
+        host: 'internal-cluster:3000',
+        'x-forwarded-host': 'attacker.example',
+        origin: 'https://attacker.example',
+      },
+      body: JSON.stringify({ slug: 'acme-corp' }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(403);
+    expect(auth.api.getSession).not.toHaveBeenCalled();
+  });
+
+  it('AGY-08: corpo grande é recusado com 413 sem chegar ao serviço', async () => {
+    vi.mocked(auth.api.getSession).mockResolvedValueOnce(mockSession);
+    const req = new NextRequest('http://localhost:3000/api/organization/switch', {
+      method: 'POST',
+      headers: { host: 'localhost:3000', origin: 'http://localhost:3000' },
+      body: JSON.stringify({ slug: 'a'.repeat(4096) }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(413);
+    expect(switchOrganizationService.switchOrganization).not.toHaveBeenCalled();
+  });
+
   it('accepts same-origin requests matching x-forwarded-host behind proxy', async () => {
+    vi.stubEnv('TRUSTED_HOSTS', 'app.example.com');
     vi.mocked(auth.api.getSession).mockResolvedValueOnce(mockSession);
     vi.mocked(switchOrganizationService.switchOrganization).mockResolvedValueOnce({
       success: true,

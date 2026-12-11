@@ -3,10 +3,16 @@ import { getServerOrganizationContext } from '../../../lib/organization/server-o
 import { getInternalApiClient } from '../../../lib/api/api-client-factory.js';
 import { TenantApiClient } from '../../../lib/api/tenant-api-client.js';
 import type { ActiveOrganizationContext } from '../../../lib/organization/active-organization-context.js';
-import { isSameOriginRequest } from '../agents/is-same-origin-request.js';
+import { isSameOriginRequest } from '../../../lib/http/same-origin-request.js';
 import { mapKnowledgeBffError } from './knowledge-error-response.js';
 import { checkKnowledgeOrgConsistency } from './knowledge-org-consistency.js';
 import { readBoundedJsonBody } from './read-bounded-json-body.js';
+import { DEFAULT_OPERATION_BODY_BYTES } from '../bounded-body.js';
+import {
+  BFF_EXPENSIVE_RATE_LIMIT,
+  BFF_MUTATION_RATE_LIMIT,
+  bffRateLimiter,
+} from '../../../lib/http/fixed-window-rate-limiter.js';
 
 /** Forma mínima de um schema do contrato (sem acoplar o app a uma biblioteca). */
 interface BodySchema {
@@ -35,6 +41,8 @@ export interface KnowledgeManagementForward {
   readonly maxBodyBytes?: number | undefined;
   /** Prazo da chamada à API; padrão o do cliente interno. */
   readonly timeoutMs?: number | undefined;
+  /** Operação cara (extração, conversa simulada, prévias de busca): limite menor (AUD-08). */
+  readonly expensive?: boolean | undefined;
 }
 
 function json(status: number, error: string, code: string): NextResponse {
@@ -43,15 +51,9 @@ function json(status: number, error: string, code: string): NextResponse {
 
 type BodyRead = { readonly body: unknown } | NextResponse;
 
+/** AGY-08: todo corpo é limitado (padrão 64 KiB); nunca `req.json()` sem teto. */
 async function readRawJson(options: KnowledgeManagementForward) {
-  if (options.maxBodyBytes !== undefined) {
-    return readBoundedJsonBody(options.req, options.maxBodyBytes);
-  }
-  try {
-    return { kind: 'OK' as const, value: (await options.req.json()) as unknown };
-  } catch {
-    return { kind: 'INVALID' as const };
-  }
+  return readBoundedJsonBody(options.req, options.maxBodyBytes ?? DEFAULT_OPERATION_BODY_BYTES);
 }
 
 async function readBody(options: KnowledgeManagementForward): Promise<BodyRead> {
@@ -63,6 +65,24 @@ async function readBody(options: KnowledgeManagementForward): Promise<BodyRead> 
   return { body: parsed.data ?? null };
 }
 
+function checkRateLimit(
+  options: KnowledgeManagementForward,
+  organizationId: string,
+  userId: string,
+): NextResponse | null {
+  const rule = options.expensive ? BFF_EXPENSIVE_RATE_LIMIT : BFF_MUTATION_RATE_LIMIT;
+  const scope = options.expensive ? 'knowledge-expensive' : 'knowledge';
+  const decision = bffRateLimiter.consume(`${scope}:${organizationId}:${userId}`, rule);
+  if (decision.allowed) return null;
+  return NextResponse.json(
+    {
+      error: 'Muitas solicitações em pouco tempo. Aguarde e tente novamente.',
+      code: 'RATE_LIMITED',
+    },
+    { status: 429, headers: { 'retry-after': String(decision.retryAfterSeconds) } },
+  );
+}
+
 async function resolveAccess(options: KnowledgeManagementForward, requestId?: string) {
   const result = await getServerOrganizationContext(requestId ? { requestId } : {});
   if (result.status === 'UNAUTHENTICATED') {
@@ -71,12 +91,24 @@ async function resolveAccess(options: KnowledgeManagementForward, requestId?: st
   if (result.status !== 'RESOLVED' || !result.context || !result.user) {
     return { blocked: json(403, 'Acesso não autorizado.', 'FORBIDDEN') };
   }
-  if (!options.allowedRoles.includes(result.context.role)) {
-    return { blocked: json(403, 'Seu papel não permite esta operação.', 'FORBIDDEN') };
-  }
-  const mismatch = checkKnowledgeOrgConsistency(options.req, result.context.slug);
-  if (mismatch) return { blocked: mismatch };
+  const blocked = checkTenantGuards(options, result.context, result.user.id);
+  if (blocked) return { blocked };
   return { context: result.context, userId: result.user.id };
+}
+
+/** Papel, organização da tela e limite de uso, nesta ordem. */
+function checkTenantGuards(
+  options: KnowledgeManagementForward,
+  context: ActiveOrganizationContext,
+  userId: string,
+): NextResponse | null {
+  if (!options.allowedRoles.includes(context.role)) {
+    return json(403, 'Seu papel não permite esta operação.', 'FORBIDDEN');
+  }
+  return (
+    checkKnowledgeOrgConsistency(options.req, context.slug) ??
+    checkRateLimit(options, context.organizationId, userId)
+  );
 }
 
 function rejectRequestShape(options: KnowledgeManagementForward): NextResponse | null {
@@ -92,20 +124,18 @@ function rejectRequestShape(options: KnowledgeManagementForward): NextResponse |
 /**
  * BFF das operações de gestão (DEC-054): mesma origem, ID válido, sessão,
  * papel, organização da tela = organização ativa e corpo validado pelo contrato.
- * Com `maxBodyBytes` (DEC-065), o corpo só é lido depois do acesso comprovado.
+ * O corpo só é lido depois do acesso comprovado e sempre com teto de bytes
+ * (DEC-065; AGY-08 estendeu a todas as operações).
  */
 export async function forwardKnowledgeManagement(
   options: KnowledgeManagementForward,
 ): Promise<NextResponse> {
   const rejected = rejectRequestShape(options);
   if (rejected) return rejected;
-  const accessFirst = options.maxBodyBytes !== undefined;
-  const early = accessFirst ? null : await readBody(options);
-  if (early instanceof NextResponse) return early;
   const requestId = options.req.headers.get('x-request-id') ?? undefined;
   const access = await resolveAccess(options, requestId);
   if ('blocked' in access) return access.blocked!;
-  const read = early ?? (await readBody(options));
+  const read = await readBody(options);
   if (read instanceof NextResponse) return read;
   return callTenantApi({ options, access, body: read.body, requestId });
 }

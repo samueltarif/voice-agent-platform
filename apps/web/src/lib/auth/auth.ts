@@ -8,12 +8,14 @@ import {
   verification,
 } from '@voice-agent/database';
 import { resolveTrustedOrigins } from './trusted-origins.js';
+import { resolveAuthRuntimeConfig } from './auth-runtime-config.js';
+import { AUTH_RATE_LIMIT, blockPublicSignUp } from './public-sign-up-policy.js';
 
-const connectionString =
-  process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/voice_agent_dev';
+// AUD-01: em produção, ausência ou valor inseguro interrompe o carregamento.
+const config = resolveAuthRuntimeConfig(process.env);
 
 const { db } = createDatabaseConnection({
-  connectionString,
+  connectionString: config.databaseUrl,
 });
 
 export const auth = betterAuth({
@@ -29,9 +31,11 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
-  secret:
-    process.env.BETTER_AUTH_SECRET || 'development-insecure-secret-minimum-32-characters-required!',
-  baseURL: process.env.BETTER_AUTH_URL || 'http://localhost:3000',
+  // AUD-07: cadastro público bloqueado; provisionamento só pelo servidor.
+  hooks: { before: blockPublicSignUp },
+  rateLimit: AUTH_RATE_LIMIT,
+  secret: config.secret,
+  baseURL: config.baseURL,
   // Fora de produção, aceita a origem loopback real da requisição (porta 3001 etc.);
   // em produção, apenas BETTER_AUTH_URL e TRUSTED_ORIGINS (ver trusted-origins.ts).
   trustedOrigins: (request) =>

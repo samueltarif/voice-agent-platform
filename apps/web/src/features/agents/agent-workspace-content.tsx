@@ -8,6 +8,7 @@ import { Loader2 } from 'lucide-react';
 import { AgentDraftBanner } from './agent-draft-banner.js';
 import { AgentDraftEditor } from './agent-draft-editor.js';
 import { AgentReadOnlyBanner } from './agent-read-only-banner.js';
+import { agentStudioFetch } from '../../lib/agents/agent-studio-fetch.js';
 
 export interface AgentWorkspaceContentProps {
   readonly agentId: string;
@@ -27,7 +28,7 @@ function useDraftCreation(agentId: string) {
   const handleCreateDraft = async () => {
     setIsCreatingDraft(true);
     try {
-      const res = await fetch(`/api/agents/${agentId}/draft`, {
+      const res = await agentStudioFetch(`/api/agents/${agentId}/draft`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),

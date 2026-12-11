@@ -59,7 +59,12 @@ function call(route: Route, agentId: string, origin = 'http://localhost:3000') {
   const [, handler, method] = route;
   const req = new NextRequest(`http://localhost:3000/api/agents/x?versionId=${VERSION}`, {
     method,
-    headers: { host: 'localhost:3000', origin, 'content-type': 'application/json' },
+    headers: {
+      host: 'localhost:3000',
+      'x-agent-studio-org-slug': 'org-a',
+      origin,
+      'content-type': 'application/json',
+    },
     ...(method === 'DELETE'
       ? {}
       : { body: JSON.stringify({ configuration: DEFAULT_AGENT_CONFIGURATION_V1 }) }),
@@ -90,7 +95,7 @@ describe('agent write routes — security precedence with hostile agentId (NB-2)
     for (const id of HOSTILE) {
       const res = await call(r, id, 'https://evil.example');
       expect(res.status, id).toBe(403);
-      expect(await res.json()).toEqual({ error: 'Origem da requisição não autorizada.' });
+      expect(await res.json()).toMatchObject({ error: 'Origem da requisição não autorizada.' });
     }
     expect(serverOrgContext.getServerOrganizationContext).not.toHaveBeenCalled();
     expect(clientFactory.getInternalApiClient).not.toHaveBeenCalled();
@@ -102,7 +107,7 @@ describe('agent write routes — security precedence with hostile agentId (NB-2)
     for (const id of HOSTILE) {
       const res = await call(r, id);
       expect(res.status, id).toBe(401);
-      expect(await res.json()).toEqual({ error: 'Sessão não autenticada.' });
+      expect(await res.json()).toMatchObject({ error: 'Sessão não autenticada.' });
     }
     expect(clientFactory.getInternalApiClient).not.toHaveBeenCalled();
     expect(fetchFn).not.toHaveBeenCalled();

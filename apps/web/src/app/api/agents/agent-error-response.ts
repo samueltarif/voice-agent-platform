@@ -34,11 +34,12 @@ function resolveErrorCode(data: unknown): string {
   return 'API_ERROR';
 }
 
-function resolveErrorMessage(data: unknown, code: string): string {
+/** AGY-06: só erros 4xx da API repassam mensagem; 5xx e falhas de rede viram texto genérico. */
+function resolveErrorMessage(data: unknown, code: string, status: number): string {
   const customMessage = ERROR_MESSAGES[code];
   if (customMessage) return customMessage;
 
-  if (data && typeof data === 'object' && 'error' in data) {
+  if (status < 500 && data && typeof data === 'object' && 'error' in data) {
     const errorObj = (data as { readonly error?: { readonly message?: string } }).error;
     if (errorObj?.message) return errorObj.message;
   }
@@ -48,8 +49,8 @@ function resolveErrorMessage(data: unknown, code: string): string {
 export function mapCreateAgentError(error: unknown): NextResponse {
   const err = error as ApiErrorWithDetails;
   const status = resolveHttpStatus(err?.status);
-  const code = resolveErrorCode(err?.data);
-  const message = resolveErrorMessage(err?.data, code);
+  const code = status >= 500 ? 'API_ERROR' : resolveErrorCode(err?.data);
+  const message = resolveErrorMessage(err?.data, code, status);
 
   return NextResponse.json({ error: message, code }, { status });
 }

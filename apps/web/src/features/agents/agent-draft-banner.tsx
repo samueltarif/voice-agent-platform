@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, FilePlus, Loader2, ShieldAlert } from 'lucide-react';
 import { Button, Card, CardContent } from '@voice-agent/ui';
+import { agentStudioFetch } from '../../lib/agents/agent-studio-fetch.js';
 
 interface AgentDraftBannerProps {
   readonly agentId: string;
@@ -106,7 +107,7 @@ export function AgentDraftBanner({
     setCreating(true);
     setError(null);
     try {
-      const res = await fetch(`/api/agents/${agentId}/draft`, {
+      const res = await agentStudioFetch(`/api/agents/${agentId}/draft`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),

@@ -204,4 +204,32 @@ describe('HTTP /v1 Auth, Request-ID & Validation Contracts', () => {
     expect(body.error.message).toContain('organizationId');
     expect(body.error.requestId).toBeDefined();
   });
+
+  describe('AGY-08: teto de corpo depois da autenticação', () => {
+    const huge = JSON.stringify({ name: 'A', slug: 'a', description: 'x'.repeat(300 * 1024) });
+
+    it('sem autenticação, corpo grande recebe 401 (a autenticação vem antes do corpo)', async () => {
+      const res = await app.request('/v1/agents', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: huge,
+      });
+      expect(res.status).toBe(401);
+    });
+
+    it('autenticado, corpo acima do teto recebe 413 sem chegar ao serviço', async () => {
+      mockMembership = { organizationId: orgId, userId: sub, role: 'ADMIN', status: 'ACTIVE' };
+      mockOrg = { id: orgId, status: 'ACTIVE' };
+      const token = await createToken({ jti: 'jti-body-limit' });
+      const res = await app.request('/v1/agents', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: huge,
+      });
+      expect(res.status).toBe(413);
+      const body = (await res.json()) as ApiErrorResponse;
+      expect(body.error.code).toBe('PAYLOAD_TOO_LARGE');
+      expect(body.error.requestId).toBeDefined();
+    });
+  });
 });

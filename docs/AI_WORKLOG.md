@@ -19925,3 +19925,75 @@ Todas as afirmações sobre o provedor TypeSafe foram auditadas individualmente 
   - teste de regressão `test/gate-ignores.test.mjs`.
 - **VALIDAÇÃO** com arquivos sintéticos (JSON UTF-16 com BOM, JSON e fixture mal formatados, `.mjs` com erro de lint): antes, Prettier saída 2 (mesmo `SyntaxError`) e ESLint saída 1; depois, `prettier --check .` e `eslint .` com saída 0, hashes dos sintéticos inalterados, sintéticos removidos. Harness 110/0, paridade 17/0, ensaio 12/12.
 - **NÃO FEITO**: nenhum relatório real lido, formatado, movido ou apagado; `apps/` e `packages/` inalterados; merge, Bloco 2, ligações, gastos.
+
+## 2026-12-10 — Merge da #187 e manutenção preventiva + CI mínimo (DEC-082) — Claude
+
+- **MERGE #187** (autorização expressa do operador, 15h50). Conferências antes do merge:
+  - HEAD `30dfe7d` e base `59c0194` exatos; PR `mergeable` e `clean`;
+  - nenhuma alteração em `apps/` ou `packages/`;
+  - nenhum segredo, `runs/` ou `.env` versionado.
+  - Merge commit `69e46f3`, com árvore idêntica a `30dfe7d`. Gates não repetidos (árvore = árvore validada).
+- **MANUTENÇÃO** (branch `maint/preventive-security-ci`, PR única):
+  - **AUD-01:** `auth-runtime-config.ts` (fases BUILD/PRODUCTION/DEVELOPMENT) e `instrumentation.ts` (validação no boot).
+    - `next build` sem segredo funcionou.
+    - `next start` sem `BETTER_AUTH_SECRET` saiu com código 1 e log citando só o nome da variável.
+    - Com configuração válida, subiu normalmente.
+    - `scripts/test-server-boots.mjs` passou a usar segredo efêmero e `DATABASE_URL` explícita.
+  - **AUD-07:** hook `blockPublicSignUp`; cadastro HTTP retorna 403 (integração com banco descartável e `next start` de produção); `auth.api.signUpEmail` no servidor continua funcionando.
+  - **AUD-08:**
+    - cabeçalhos de segurança, conferidos no `next start`;
+    - `rateLimit` do Better Auth;
+    - limitador do BFF (Agent Studio, operações, Base de Conhecimento), com chave por organização e usuário.
+  - **AGY-05:**
+    - `lib/http/same-origin-request.ts` substitui as três verificações divergentes; produção usa só a lista configurada; mutação sem `Origin` é recusada;
+    - rotas de organização passaram a usar a verificação comum;
+    - Agent Studio com `agent-studio-guard.ts` e cabeçalho `x-agent-studio-org-slug`, enviado por `agentStudioFetch` a partir da URL `/orgs/<slug>/`.
+  - **AGY-06:**
+    - `redactLogValue`/`redactLogText` em `@voice-agent/logger`, aplicados no logger da API;
+    - mapeadores de erro do Agent Studio não repassam mensagens de 5xx;
+    - `GET /api/agents` não devolve mais `error.message`.
+  - **AGY-08:**
+    - `defaultBodyLimit` na API, depois da autenticação;
+    - `readBoundedJson` com profundidade no BFF;
+    - Base de Conhecimento lê o corpo só depois do acesso e sempre com teto;
+    - troca de organização limitada a 1 KiB.
+  - **AUD-02:** advisories conferidos um a um.
+    - Atualizações: `next` 15.5.29, `better-auth` e `auth` 1.7.30, `hono` 4.13.24, `@hono/node-server` 2.1.11.
+    - Overrides: `postcss` do Next 8.5.34, `vite` 7.3.8, `source-map-js` ≥ 1.2.2, `cross-spawn` 7.1.2.
+    - Residuais: Zod 3 (runtime, mitigado pelos tetos de corpo) e ferramentas de desenvolvimento (vitest 3 e tinypool, esbuild do drizzle-kit, minimatch do typescript-eslint), com prazo 31/03/2027.
+    - `pnpm check:dependencies` testado por mutação: advisory sem exceção e exceção vencida fazem a verificação falhar.
+  - **AUD-05/D-08:** `.github/workflows/ci.yml` com actions fixadas por SHA, PostgreSQL 16 nativo do runner com senha aleatória mascarada, gate completo, harness e auditoria.
+  - **D-07:** `docs/plans/STAGING_UPDATE_PLAN_D07.md`, só plano.
+- **TESTES NOVOS:** configuração (18), política de cadastro (4 + integração HTTP), origem (+9), limitador (3), cabeçalhos (3), guarda do Agent Studio (7), `agentStudioFetch` (2), JSON limitado (2), troca de organização (2), limite das operações (1), teto da API (3 + 2 HTTP), redação (4 + 1 no logger).
+- **NÃO FEITO:** Bloco 2 funcional, ligações, créditos, agentes externos, NUM-0, Knowledge v2, bancos persistentes, migrations, relatórios do operador.
+
+## 2026-12-10 — PR #188: correções da revisão independente (3 P1, 2 P2) — Claude
+
+- **P1, edição de documento grande:** o PATCH de documento ficava em 64 KiB no BFF e 256 KiB na API, mas o contrato admite `rawText` de 200 000 caracteres.
+  - Agora usa 1 MiB no BFF e 1 MiB + 64 KiB na API; as demais rotas mantêm seus limites.
+  - Testes: 200 000 caracteres Unicode de 3 bytes chegam íntegros; 200 001 caracteres → 400; corpo acima do transporte → 413; autenticação e papel continuam antes da leitura.
+- **P1, verificador de dependências:**
+  - entrada portável com `fileURLToPath` + `path.win32`/`path.posix` (letra de unidade, barras e caixa);
+  - falha fechada com código 2 para falha operacional: subprocesso, timeout de 180 s, sinal, código diferente de 0/1, JSON inválido, `report.error`, formato fora do contrato ou código incompatível com os advisories;
+  - o código 1 do `pnpm audit` só é aceito quando há advisories.
+  - `scripts/check-dependency-audit.test.mjs` (10 testes, `pnpm test:scripts`, dentro do `pnpm check`).
+  - Comprovação de ponta a ponta: `PNPM_CONFIG_REGISTRY=http://127.0.0.1:9/` → código 2 ("FALHA OPERACIONAL"), nunca aprovação.
+- **P1 documental, plano D-07:**
+  - hashes e `created_at` das 18 migrations;
+  - dados de staging não presumidos descartáveis; recriação só com confirmação dos dados e autorização expressa;
+  - nenhuma suíte de testes no staging real sem comprovação de efeitos e isolamento;
+  - RTO só medido;
+  - antes da B2-7, sem bloquear os grupos offline;
+  - nenhuma operação no Neon autorizada.
+- **P2, profundidade JSON** (≤ 32, recusada antes do Zod): `operations-bff.ts` (`parseJsonBody`) e `knowledge/read-bounded-json-body.ts`. Testes de JSON legítimo, profundo e inválido; o schema não é chamado.
+- **P2, limites de requisição:** `rejectIfRateLimited`.
+  - Ingestão de documento: 10/min por organização e usuário.
+  - Arquivamento: 60/min.
+  - Troca de organização: 20/min por usuário.
+  - Testes de uso normal, de excedente (429 com `Retry-After`) e de isolamento entre usuários e organizações. Mutação conferida: sem o limite da troca de organização, o teste falha.
+- **Ressalvas incorporadas** (triviais, com teste):
+  - normalização das rotas de cadastro;
+  - redação de chaves com sufixo `api-key`;
+  - 5xx da Base de Conhecimento com status preservado e texto genérico.
+  - As demais ficaram registradas em `docs/SECURITY.md` §12, com o marco de cada uma.
+- **NÃO FEITO:** merge, Bloco 2, bancos persistentes, Neon, migrations, ligações, fixtures reais.

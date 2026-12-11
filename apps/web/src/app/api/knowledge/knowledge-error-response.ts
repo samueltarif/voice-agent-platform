@@ -63,8 +63,9 @@ export function mapKnowledgeBffError(error: unknown, fallback: string): NextResp
   const err = error as KnowledgeApiError;
   const status = resolveStatus(err?.status);
   const code = resolveCode(err?.data);
-  if (status === 500) {
-    return NextResponse.json({ error: fallback, code: 'INTERNAL_SERVER_ERROR' }, { status: 500 });
+  // 5xx (inclusive 502/503/504): texto genérico, salvo código de domínio com mensagem segura.
+  if (status >= 500 && !SAFE_MESSAGES[code]) {
+    return NextResponse.json({ error: fallback, code: 'INTERNAL_SERVER_ERROR' }, { status });
   }
   const message = resolveMessage(err?.data, code, fallback);
   return NextResponse.json({ error: message, code }, { status });

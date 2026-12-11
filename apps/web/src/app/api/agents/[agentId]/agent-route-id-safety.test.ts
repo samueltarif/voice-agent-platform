@@ -12,6 +12,7 @@ import {
 import { POST as publish } from './draft/publish/route.js';
 import { GET as readConfiguration } from './versions/[versionId]/configuration/route.js';
 import { DEFAULT_AGENT_CONFIGURATION_V1 } from '../../../../features/agents/agent-default-configuration.js';
+import { bffRateLimiter } from '../../../../lib/http/fixed-window-rate-limiter.js';
 
 vi.mock('../../../../lib/organization/server-organization-context.js');
 vi.mock('../../../../lib/api/api-client-factory.js');
@@ -37,6 +38,7 @@ type Handler = (req: NextRequest, ctx: never) => Promise<NextResponse>;
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  bffRateLimiter.clear();
   vi.spyOn(serverOrgContext, 'getServerOrganizationContext').mockResolvedValue({
     status: 'RESOLVED',
     context: { organizationId: 'org-1', slug: 'org-alpha', name: 'Org', role: 'OWNER' },
@@ -55,6 +57,7 @@ function call(handler: Handler, method: string, agentId: string, versionId: stri
     method,
     headers: {
       host: 'localhost:3000',
+      'x-agent-studio-org-slug': 'org-alpha',
       origin: 'http://localhost:3000',
       'content-type': 'application/json',
     },
@@ -109,7 +112,11 @@ describe('agent BFF routes — route ids never reach the internal API unsafely (
         [AGENT, id],
       ] as const) {
         const req = new NextRequest('http://localhost:3000/api/agents/x/versions/y/configuration', {
-          headers: { host: 'localhost:3000', origin: 'http://localhost:3000' },
+          headers: {
+            host: 'localhost:3000',
+            'x-agent-studio-org-slug': 'org-alpha',
+            origin: 'http://localhost:3000',
+          },
         });
         const res = await (readConfiguration as Handler)(req, {
           params: Promise.resolve({ agentId, versionId }),

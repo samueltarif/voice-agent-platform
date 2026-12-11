@@ -3,6 +3,7 @@ import { getServerOrganizationContext } from '../../lib/organization/server-orga
 import { GET as listCampaigns } from './campaigns/route.js';
 import { POST as addSuppression } from './contact-suppressions/route.js';
 import { mockApi, apiError, operationsReq, resolveTenant } from './operations-bff-test-kit.js';
+import { parseJsonBody } from './operations-bff.js';
 
 vi.mock('../../lib/organization/server-organization-context.js', () => ({
   getServerOrganizationContext: vi.fn(),
@@ -84,5 +85,57 @@ describe('008-MVP2 operations BFF pipeline', () => {
         userId: 'usr-1',
       }),
     );
+  });
+
+  it('AUD-08: mutações acima do limite por usuário → 429 sem chamar a API; leituras não contam', async () => {
+    const { bffRateLimiter } = await import('../../lib/http/fixed-window-rate-limiter.js');
+    bffRateLimiter.clear();
+    const request = mockApi(...Array.from({ length: 60 }, () => ({ id: 's' })));
+    for (let i = 0; i < 60; i += 1) {
+      const res = await addSuppression(
+        operationsReq('/api/contact-suppressions', {
+          method: 'POST',
+          body: { phoneE164: '+5511999990000', reason: 'MANUAL' },
+        }),
+      );
+      expect(res.status).not.toBe(429);
+    }
+    const blocked = await addSuppression(
+      operationsReq('/api/contact-suppressions', {
+        method: 'POST',
+        body: { phoneE164: '+5511999990000', reason: 'MANUAL' },
+      }),
+    );
+    expect(blocked.status).toBe(429);
+    expect(await body(blocked)).toEqual({ code: 'RATE_LIMITED' });
+    expect(request.mock.calls.length).toBeLessThanOrEqual(60);
+    mockApi([]);
+    expect((await listCampaigns(operationsReq('/api/campaigns'))).status).toBe(200);
+    bffRateLimiter.clear();
+  });
+
+  it('P2: parseJsonBody recusa JSON profundo demais antes do schema; aceita o legítimo', async () => {
+    const schema = {
+      safeParse: vi.fn((value: unknown) => ({ success: true as const, data: value })),
+    };
+    const nested = (depth: number) => '['.repeat(depth) + ']'.repeat(depth);
+    const ok = await parseJsonBody(
+      operationsReq('/x', { method: 'POST', body: '{"a":[1]}' }),
+      schema,
+    );
+    expect(ok).toEqual({ ok: true, data: { a: [1] } });
+    expect(
+      (await parseJsonBody(operationsReq('/x', { method: 'POST', body: nested(32) }), schema)).ok,
+    ).toBe(true);
+    schema.safeParse.mockClear();
+    for (const body of [nested(33), nested(5000), '{"a":']) {
+      const res = await parseJsonBody(operationsReq('/x', { method: 'POST', body }), schema);
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.response.status).toBe(400);
+        expect(await res.response.json()).toEqual({ code: 'VALIDATION_ERROR' });
+      }
+    }
+    expect(schema.safeParse).not.toHaveBeenCalled();
   });
 });

@@ -12,6 +12,7 @@ const EXTRACTION_TIMEOUT_MS = 30_000;
  */
 export async function POST(req: NextRequest): Promise<NextResponse> {
   return forwardKnowledgeManagement({
+    expensive: true,
     req,
     allowedRoles: ['OWNER', 'ADMIN', 'MANAGER'],
     method: 'POST',

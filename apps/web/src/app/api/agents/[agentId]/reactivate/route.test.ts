@@ -47,7 +47,11 @@ describe('BFF Agent Reactivate Route (/api/agents/[agentId]/reactivate)', () => 
     it('rejects cross-origin requests with 403', async () => {
       const req = new NextRequest(`http://localhost:3000/api/agents/${agentId}/reactivate`, {
         method: 'POST',
-        headers: { origin: 'http://malicious-site.com', host: 'localhost:3000' },
+        headers: {
+          origin: 'http://malicious-site.com',
+          host: 'localhost:3000',
+          'x-agent-studio-org-slug': 'org-alpha',
+        },
       });
 
       const res = await POST(req, routeParams);
@@ -66,7 +70,11 @@ describe('BFF Agent Reactivate Route (/api/agents/[agentId]/reactivate)', () => 
 
       const req = new NextRequest(`http://localhost:3000/api/agents/${agentId}/reactivate`, {
         method: 'POST',
-        headers: { host: 'localhost:3000' },
+        headers: {
+          host: 'localhost:3000',
+          'x-agent-studio-org-slug': 'org-alpha',
+          origin: 'http://localhost:3000',
+        },
       });
 
       const res = await POST(req, routeParams);
@@ -81,7 +89,11 @@ describe('BFF Agent Reactivate Route (/api/agents/[agentId]/reactivate)', () => 
 
       const req = new NextRequest(`http://localhost:3000/api/agents/${agentId}/reactivate`, {
         method: 'POST',
-        headers: { host: 'localhost:3000' },
+        headers: {
+          host: 'localhost:3000',
+          'x-agent-studio-org-slug': 'org-alpha',
+          origin: 'http://localhost:3000',
+        },
       });
 
       const res = await POST(req, routeParams);
@@ -99,7 +111,11 @@ describe('BFF Agent Reactivate Route (/api/agents/[agentId]/reactivate)', () => 
 
         const req = new NextRequest(`http://localhost:3000/api/agents/${agentId}/reactivate`, {
           method: 'POST',
-          headers: { host: 'localhost:3000' },
+          headers: {
+            host: 'localhost:3000',
+            'x-agent-studio-org-slug': 'org-alpha',
+            origin: 'http://localhost:3000',
+          },
         });
 
         const res = await POST(req, routeParams);
@@ -125,7 +141,11 @@ describe('BFF Agent Reactivate Route (/api/agents/[agentId]/reactivate)', () => 
 
         const req = new NextRequest(`http://localhost:3000/api/agents/${agentId}/reactivate`, {
           method: 'POST',
-          headers: { host: 'localhost:3000' },
+          headers: {
+            host: 'localhost:3000',
+            'x-agent-studio-org-slug': 'org-alpha',
+            origin: 'http://localhost:3000',
+          },
         });
 
         const res = await POST(req, routeParams);

@@ -218,4 +218,39 @@ describe('HTTP /v1 knowledge document management', () => {
     expect(res.status).toBe(200);
     expect(archiveCalls).toEqual([[orgId, docId, sub]]);
   });
+
+  describe('edição de documento grande (P1 da revisão da #188)', () => {
+    const bigUnicode = 'ação✓€'.repeat(40_000).slice(0, 200_000);
+
+    it('PATCH com rawText de 200 000 caracteres Unicode chega ao serviço íntegro', async () => {
+      const res = await send('PATCH', base, { expectedUpdatedAt: stamp, rawText: bigUnicode });
+      expect(res.status).toBe(200);
+      expect(calls).toHaveLength(1);
+      expect((calls[0]!.input as { rawText?: string }).rawText).toBe(bigUnicode);
+    });
+
+    it('acima do contrato → 400; acima do transporte → 413; nenhum chega ao serviço', async () => {
+      const overContract = await send('PATCH', base, {
+        expectedUpdatedAt: stamp,
+        rawText: 'a'.repeat(200_001),
+      });
+      expect(overContract.status).toBe(400);
+      const overTransport = await send('PATCH', base, {
+        expectedUpdatedAt: stamp,
+        rawText: 'a'.repeat(1024 * 1024 + 64 * 1024 + 1),
+      });
+      expect(overTransport.status).toBe(413);
+      expect(calls).toHaveLength(0);
+    });
+
+    it('sem autenticação, corpo grande recebe 401 antes de qualquer leitura', async () => {
+      const res = await app.request(base, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expectedUpdatedAt: stamp, rawText: bigUnicode }),
+      });
+      expect(res.status).toBe(401);
+      expect(calls).toHaveLength(0);
+    });
+  });
 });
