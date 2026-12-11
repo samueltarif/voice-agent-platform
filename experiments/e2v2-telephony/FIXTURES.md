@@ -114,4 +114,36 @@ Se a verificação **reprovar**, a fixture vai para `runs\fixtures\reprovadas\`.
 - [ ] textos e chaves desconhecidas aparecem como `txt-N`, `redigido-N`, `id-N`, `num-N` ou `chave-N`;
 - [ ] nomes de ferramenta só entre `vap_*`, `scheduling.*`, `lead.*`, `e2v2.*` (os demais viram substituto).
 
-**Compartilhe somente** `runs\fixtures\L1.json`, `L5.json`, `L2.json` e `L3.json`. **Nunca** as pastas `raw\`, `quarentena\` ou `reprovadas\`, o `run.json` bruto ou o registro do laboratório.
+> **Atualização (11/12/2026, DEC-083):** o repositório é público e as quatro fixtures reais da revisão 4 **não** são compartilhadas nem versionadas. Ficam só no computador do operador. O diagnóstico usa a ferramenta do §6, que imprime só estrutura.
+
+**(Histórico, substituído pela DEC-083)** Compartilhe somente `runs\fixtures\L1.json`, `L5.json`, `L2.json` e `L3.json`. **Nunca** as pastas `raw\`, `quarentena\` ou `reprovadas\`, o `run.json` bruto ou o registro do laboratório.
+
+## 6. Diagnóstico estrutural das fixtures (B2-0, DEC-083)
+
+`tools/diagnose-fixtures.mjs` lê **somente** `runs\fixtures\{L1,L2,L3,L5}.json` (nunca `raw\`, `quarentena\` ou `reprovadas\`). Funciona offline, sem rede e sem escrever nada.
+
+- **Leitura protegida:**
+  - recusa links simbólicos e junctions;
+  - confere o hash de cada arquivo antes e depois da leitura.
+- **O que imprime** (só JSON estrutural):
+  - quantidades, tipos e profundidade;
+  - presença de chaves do vocabulário conhecido; as demais aparecem como `<chave-fora-do-vocabulario>`;
+  - relações de igualdade (sim/não) entre `chat.tool_calls` e `function_calls`, par a par;
+  - `session_id` injetado (ausente, igual ou diferente da sessão);
+  - fechamento das chamadas;
+  - classificação da VAP: integridade, ordem, motivo de fim, `issues` e categorias de divergência;
+  - conclusão por caso.
+- **Barreira de saída:** `assertSafeOutput` só deixa sair textos de uma lista fechada. Se aparecer qualquer outro texto, a ferramenta aborta (código 2) sem imprimir conteúdo.
+
+No Windows PowerShell 5.1, sem privilégios administrativos, a partir da raiz do repositório:
+
+```powershell
+Set-Location D:\vap-e2v2
+node --experimental-transform-types --no-warnings --import ./packages/database/src/test-support/typescript-source-loader.mjs experiments/e2v2-telephony/tools/diagnose-fixtures.mjs .\experiments\e2v2-telephony\runs > $env:TEMP\vap-b2-0-diagnostico.json
+$LASTEXITCODE    # 0 = diagnóstico gerado
+Get-Content $env:TEMP\vap-b2-0-diagnostico.json
+```
+
+**Revise a saída antes de enviá-la:** deve conter só números, booleanos, tipos e as categorias acima. Ela traz o que falta para fechar a causa do `FUNCTION_CALLS_MISMATCH`: em cada caso, `conclusao.causasNaFixture` e, em cada par, `chavesSoNosParams`/`chavesSoNoChat`/`chavesComuns`.
+
+> **Executado em 11/12/2026 (DEC-084):** EXIT 0, quatro arquivos inalterados. Resultado em `docs/research/e2v2/E2V2_RESULTS.md` §3.1.
