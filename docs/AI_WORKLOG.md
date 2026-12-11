@@ -20033,3 +20033,12 @@ Todas as afirmações sobre o provedor TypeSafe foram auditadas individualmente 
   - Repetição legítima × execução em dobro × reentrega no chat × execução extra com outros argumentos.
   - Mutação (regra antiga) detectada.
 - **Media Bridge:** (c) e (d) não acionados; não declarados definitivamente satisfeitos (n pequeno).
+
+## 2026-12-11 — Merge da #189, encerramento do Grupo 1 e proposta da política D-06 (DEC-085) — Claude
+
+- **MERGE #189:** HEAD `8effce3` e base `91e1eaf` exatos, `clean`, CI `success` no mesmo SHA, nenhum arquivo sensível. Merge `e08c7fc`, árvore idêntica; gates não repetidos.
+- **D-06:** `docs/plans/DATA_RETENTION_POLICY_D06.md` (proposta; atende o AUD-10).
+  - 17 categorias com finalidade, prazo, acesso, configuração, exclusão e consequência; requisitos obrigatórios; decisões D1–D7; sequência da B2-2 e da B2-3.
+  - Fontes verificadas: LGPD art. 16; CC art. 206 §3º V e CDC art. 27 (só como referência); Anatel (fim da obrigatoriedade do 0303 em ago/2025); Twilio (logs por 13 meses, exclusão por API, gravações não excluídas junto); Millis (Data Opt-Out); Neon (janela de PITR).
+  - Lacunas: exclusão e retenção na Millis; se a Millis grava áudio por padrão (chave `recording` presente nos relatórios reais).
+- **NÃO FEITO:** implementação da B2-2/B2-3 (aguarda a aprovação da D-06), operações com fornecedores, Neon, bancos persistentes.
