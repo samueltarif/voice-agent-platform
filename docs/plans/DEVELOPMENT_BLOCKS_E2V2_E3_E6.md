@@ -412,6 +412,7 @@ Os relatórios ficam fora do repositório. As descrições dos achados AGY abaix
 ### 12.2 Incorporações aos quatro grupos (B2-0 a B2-7 preservados)
 
 > **Status (11/12/2026, DEC-083):** #188 integrada (merge `91e1eaf`); manutenção preventiva encerrada. **Grupo 1 (B2-0 + B2-1) implementado em PR aberta para aprovação**, com diagnóstico das fixtures reais pendente de execução local. Grupos 2 a 4 continuam planejados, **não autorizados**.
+> **Grupo 1 encerrado (DEC-085):** #189 integrada (merge `e08c7fc`). **Grupo 2 autorizado**, com a B2-2 condicionada à aprovação da política D-06 (`docs/plans/DATA_RETENTION_POLICY_D06.md`).
 > **Diagnóstico B2-0 concluído (DEC-084):** `metadata` extra nos `params` explica o `FUNCTION_CALLS_MISMATCH`. **Requisito novo da B2-3:** ferramentas dos agentes temporários **sem** `include_metadata`; o adaptador continua conservador.
 
 | Grupo | Incorporações |

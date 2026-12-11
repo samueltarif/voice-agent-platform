@@ -1,6 +1,6 @@
 # Voice Agent Platform — Estado vivo do projeto
 
-> **Última verificação no repositório:** 11/12/2026, 10h30 (DEC-083): **#188 integrada** — HEAD aprovado `76dec77f471c4ae332578df06b74c3d6e14f97bc`, merge `91e1eaf80df4e60ff4d1c156794d101a6134db6b` (pais `69e46f3` e `76dec77`), árvore idêntica ao HEAD aprovado. PR do **Bloco 2 — Grupo 1** (branch `feat/b2-group1-report-adapter`) **aberta para aprovação**, sem merge.
+> **Última verificação no repositório:** 11/12/2026, 12h40 (DEC-085): **#189 integrada** — HEAD aprovado `8effce32bf821216cd2b50ce4bc4ab82cafc841c`, merge `e08c7fce32c5e505c4f54c86d44ea704c1057cde` (pais `91e1eaf` e `8effce3`), árvore idêntica. **Grupo 1 encerrado.** Política de retenção D-06 **proposta**, aguardando aprovação; a B2-2 depende dela.
 >
 > *Verificação anterior:* 10/12/2026 (DEC-081, finalização da #187): `origin/main` = `59c0194235e3987e86db81cc55e6f32582b7b7d3`; #187 aberta, merge não autorizado.
 >
@@ -44,7 +44,10 @@ SaaS multiempresa de agentes de voz:
   - HEAD `76dec77f471c4ae332578df06b74c3d6e14f97bc`; merge `91e1eaf80df4e60ff4d1c156794d101a6134db6b`, árvore idêntica ao HEAD aprovado.
   - Gates: Linux 3.237 / 45 / 0 e CI do GitHub aprovado no mesmo SHA. Windows PowerShell 5.1 sem privilégios: gate 3.237 / 45 / 0, typecheck e build 14/14, `EGRESS_ATTEMPTS=0`, verificador de dependências 10/10, auditoria EXIT 0, harness 108 / 2 ignorados / 0, paridade 17/17, ensaio 12/12. Bancos preexistentes intactos.
   - Manutenção preventiva **encerrada**. As ressalvas não bloqueantes seguem com seus marcos (`SECURITY.md` §12).
-- **Bloco 2 — Grupo 1 (B2-0 + B2-1), DEC-083:** EM REVISÃO (PR aberta).
+- **PR #189 — Bloco 2, Grupo 1 (B2-0 + B2-1), DEC-083/DEC-084:** INTEGRADA em 11/12/2026 (DEC-085). **Grupo 1 encerrado.**
+  - HEAD `8effce32bf821216cd2b50ce4bc4ab82cafc841c`; merge `e08c7fce32c5e505c4f54c86d44ea704c1057cde`, árvore idêntica ao HEAD aprovado.
+  - Gates: Linux 3.284 / 45 / 0 e CI do GitHub no mesmo SHA. Windows PowerShell 5.1 sem privilégios: gate 3.284 / 45 / 0, harness 108 / 2 ignorados / 0, paridade 22/22, ensaio 12/12, diagnóstico EXIT 0 (L3 só `EXTRA_PARAMS`), quatro fixtures inalteradas, bancos preexistentes intactos.
+- **Bloco 2 — Grupo 1 (registro original da revisão, DEC-083):**
   - Implementados: adaptador corrigido (AUD-12, AGY-17), classificação do `FUNCTION_CALLS_MISMATCH`, mapeamento de `user-ended`, matriz sintética e ferramenta local de diagnóstico.
   - Diagnóstico das quatro fixtures concluído (DEC-084): `metadata` extra nos `params` é a causa estrutural comprovada do `FUNCTION_CALLS_MISMATCH`; a origem provável é `include_metadata` (opção A na B2-3). `DUPLICATE_CALL` da L3 era repetição legítima (regra corrigida). Media Bridge não acionada.
   - Pendente: validação Windows e merge.
@@ -450,7 +453,13 @@ Componentes de campanha e billing existem no código, mas a operação comercial
 >
 > Anonimizador de fixtures preparado e validado só com dados sintéticos (`experiments/e2v2-telephony/FIXTURES.md`); **não executado** sobre relatórios reais.
 >
-> **Próximo passo (11/12/2026 — DEC-083):**
+> **Próximo passo (11/12/2026 — DEC-085):**
+> 1. aprovação da política de retenção D-06 (decisões D1–D7 em `docs/plans/DATA_RETENTION_POLICY_D06.md` §5);
+> 2. B2-2 (persistência e recuperação durável) depois da aprovação; B2-3 (Twilio + Millis com fornecedores simulados, sem `include_metadata`);
+> 3. validação Windows consolidada no fechamento do Grupo 2;
+> 4. staging antes da B2-7; NUM-0 antes do Bloco 3.
+>
+> *Registro anterior (11/12/2026 — DEC-083):*
 > 1. validação Windows e merge da #189 (diagnóstico B2-0 concluído e Media Bridge reavaliada, DEC-084);
 > 2. na B2-3: ferramentas dos agentes temporários sem `include_metadata`; confirmar `TIMELINE` na primeira ligação supervisionada;
 > 3. autorização do Grupo 2 (B2-2 + B2-3), com retenção definida antes de persistir conteúdo (D-06);
