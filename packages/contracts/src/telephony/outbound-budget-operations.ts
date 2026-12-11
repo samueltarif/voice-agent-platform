@@ -71,6 +71,10 @@ export type ReserveOutboundBudgetOutcome =
       readonly reason: string;
     }
   | {
+      readonly kind: 'CURRENCY_MISMATCH';
+      readonly reason: string;
+    }
+  | {
       readonly kind: 'GLOBAL_INSUFFICIENT_FUNDS';
       readonly availableMinorUnits: number;
       readonly requestedMinorUnits: number;

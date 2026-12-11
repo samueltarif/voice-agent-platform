@@ -5,6 +5,7 @@ import type { ToolExecutionContext, ToolInvocation, ToolPort } from '@voice-agen
 import {
   createDatabaseConnection,
   DrizzleCallAttemptRepository,
+  DrizzleCallSessionRepository,
   DrizzleOutboundBudgetRepository,
   DrizzleProviderEventAttemptStore,
 } from '@voice-agent/database';
@@ -123,8 +124,14 @@ describe('008-OF4 provider webhook ingress against real PostgreSQL', () => {
       now: new Date(),
     });
     if (claim.kind !== 'CLAIMED') throw new Error(claim.reason);
+    // AGY-07: a sessão durável é vinculada no aceite (o `callId` das ferramentas é a sessão).
+    const callSessionId = randomUUID();
+    if (accept) {
+      const sessions = new DrizzleCallSessionRepository(tdb.db);
+      await sessions.create({ ...scope, sessionId: callSessionId, now: new Date() });
+    }
     const result = accept
-      ? ({ kind: 'ACCEPTED', providerReference: ref } as const)
+      ? ({ kind: 'ACCEPTED', providerReference: ref, callSessionId } as const)
       : ({ kind: 'UNKNOWN', reasonCode: 'TIMEOUT' } as const);
     await attempts.completeOrigination({
       ...scope,
@@ -133,7 +140,7 @@ describe('008-OF4 provider webhook ingress against real PostgreSQL', () => {
       eventId: randomUUID(),
       now: new Date(),
     });
-    return scope;
+    return { ...scope, callSessionId };
   }
 
   /** Tentativa com SEND_STARTED gravado e nenhum desfecho (worker morto durante o envio). */
@@ -298,7 +305,7 @@ describe('008-OF4 provider webhook ingress against real PostgreSQL', () => {
     expect(toolCalls.at(-1)?.context).toMatchObject({
       organizationId: live.organizationId,
       agentVersionId: fx.tenantA.agentVersionId,
-      callId: live.attemptId,
+      callId: live.callSessionId,
     });
     await post('events', status('CA-tool-1', 'CLOSED'));
     const calls = toolCalls.length;

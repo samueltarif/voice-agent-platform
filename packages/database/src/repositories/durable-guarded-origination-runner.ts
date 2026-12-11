@@ -61,7 +61,15 @@ function resolveReservationBlock(outcome: ReserveOutboundBudgetOutcome): string 
  * envio), e uma tentativa CANCELED bloqueia sucessoras — o contato seria
  * perdido por uma pausa.
  */
-const HELD_FOR_RESUME: ReadonlySet<string> = new Set(['CAMPAIGN_PAUSED']);
+const HELD_FOR_RESUME: ReadonlySet<string> = new Set([
+  'CAMPAIGN_PAUSED',
+  // AGY-01/02 (Grupo 2): impedimentos TRANSITÓRIOS também não cancelam a tentativa.
+  'CAMPAIGN_NOT_ACTIVE',
+  'DIALING_WINDOW_CLOSED',
+  'DIALING_POLICY_INVALID',
+  'DESTINATION_IN_FLIGHT',
+  'POST_CALL_RECONCILIATION_PENDING',
+]);
 
 export class DurableGuardedOriginationRunner {
   constructor(private readonly deps: GuardedRunnerDependencies) {}

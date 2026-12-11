@@ -9,6 +9,7 @@ import {
   uniqueIndex,
   unique,
   index,
+  jsonb,
   check,
   foreignKey,
 } from 'drizzle-orm/pg-core';
@@ -55,6 +56,7 @@ export const outboundCampaigns = pgTable(
      * agenda do MESMO tenant; RESTRICT impede excluir agenda configurada.
      */
     schedulingCalendarId: uuid('scheduling_calendar_id'),
+    dialingWindow: jsonb('dialing_window'), // AUD-03: janela de discagem (validada no claim)
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .defaultNow()

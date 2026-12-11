@@ -18,3 +18,6 @@ export * from './evaluate-provider-reference-binding.js';
 export * from './classify-second-provider-reference.js';
 export * from './evaluate-call-leg-event.js';
 export * from './callback-token.js';
+export * from './dialing-window.js';
+export * from './native-telephony-ports.js';
+export * from './native-agent-spec.js';

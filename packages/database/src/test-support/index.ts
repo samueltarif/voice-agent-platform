@@ -139,3 +139,21 @@ export {
   READBACK_09H30,
   SILENT_TIMELINE,
 } from './post-call-timelines.js';
+// B2-2/B2-3 (Grupo 2): telefonia nativa com fornecedores simulados.
+export {
+  createNativeScenario,
+  NATIVE_ESTIMATES,
+  NATIVE_TEST_WINDOW,
+  type NativeScenario,
+} from './native-telephony-scenario.js';
+export {
+  createNativeRunner,
+  prepareNativeAttempt,
+  provisionNativeBudget,
+} from './native-telephony-runner.js';
+export {
+  attemptOf,
+  inboxOf,
+  reconciliationOfAttempt,
+  resourceOf,
+} from './native-telephony-queries.js';

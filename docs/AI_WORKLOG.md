@@ -20033,3 +20033,21 @@ Todas as afirmações sobre o provedor TypeSafe foram auditadas individualmente 
   - Repetição legítima × execução em dobro × reentrega no chat × execução extra com outros argumentos.
   - Mutação (regra antiga) detectada.
 - **Media Bridge:** (c) e (d) não acionados; não declarados definitivamente satisfeitos (n pequeno).
+
+## 2026-12-11 — Merge da #189, encerramento do Grupo 1 e proposta da política D-06 (DEC-085) — Claude
+
+- **MERGE #189:** HEAD `8effce3` e base `91e1eaf` exatos, `clean`, CI `success` no mesmo SHA, nenhum arquivo sensível. Merge `e08c7fc`, árvore idêntica; gates não repetidos.
+- **D-06:** `docs/plans/DATA_RETENTION_POLICY_D06.md` (proposta; atende o AUD-10).
+  - 17 categorias com finalidade, prazo, acesso, configuração, exclusão e consequência; requisitos obrigatórios; decisões D1–D7; sequência da B2-2 e da B2-3.
+  - Fontes verificadas: LGPD art. 16; CC art. 206 §3º V e CDC art. 27 (só como referência); Anatel (fim da obrigatoriedade do 0303 em ago/2025); Twilio (logs por 13 meses, exclusão por API, gravações não excluídas junto); Millis (Data Opt-Out); Neon (janela de PITR).
+  - Lacunas: exclusão e retenção na Millis; se a Millis grava áudio por padrão (chave `recording` presente nos relatórios reais).
+- **NÃO FEITO:** implementação da B2-2/B2-3 (aguarda a aprovação da D-06), operações com fornecedores, Neon, bancos persistentes.
+
+## 2026-12-11 — Bloco 2, Grupo 2: B2-2 + B2-3 com fornecedores simulados (DEC-086) — Claude
+
+- **#190:** CI aprovado; merge pela ferramenta recusado pela política de permissões da sessão — aguarda o operador. A implementação parte do HEAD da #190.
+- **B2-2:** caixa de entrada durável (`provider_report_inbox`), processador com lease/retentativa, recuperação pelo histórico antes da exclusão do agente, revisão por prazo vencido, retenção D-06 (`report-retention.ts`).
+- **B2-3:** portas neutras (`native-telephony-ports.ts`), clientes Millis/Twilio e simulador HTTP (`packages/integrations/src/native`), originador durável (`native-telephony-originator.ts`), status, ferramentas, limpeza de órfãos, raiz de composição (`apps/api/src/composition/composition-root.native-telephony.ts`, não montada).
+- **Correções:** AGY-01/02 (impedimentos temporários retidos), AGY-04, AGY-07 (`callId` = sessão também no pipeline antigo), AGY-12, AGY-16/18 (moeda), D-03 (`DRAFT`), AUD-03 (janela), barreira universal.
+- **Testes:** contratos 7, integrações 8, banco 22 (origination 10, pipeline 9, retenção 3), ponta a ponta 1; testes existentes ajustados à barreira universal (destinos únicos nas fixtures; ligação anterior encerrada pela FSM) e à contagem de migrations (19).
+- **NÃO FEITO:** montagem pública, agendador, fila (B2-7); anonimização de leads inativos; ligação real.

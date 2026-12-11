@@ -127,6 +127,13 @@
       "when": 1796047171235,
       "tag": "0017_e2_post_call_reconciliation",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797005649729,
+      "tag": "0018_b2_group2_durable_telephony",
+      "breakpoints": true
     }
   ]
 }

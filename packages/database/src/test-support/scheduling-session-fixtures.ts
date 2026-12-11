@@ -7,6 +7,7 @@ import { DrizzleCallSessionRepository } from '../repositories/call-session-repos
 import { buildInternalAttemptEvent } from '../repositories/durable-attempt-event-factory.js';
 import { DrizzleOutboundRepository } from '../repositories/outbound-repository.js';
 import { outboundCampaigns } from '../schema/outbound.js';
+import { endPreviousCalls } from './scheduling-call-turnover.js';
 import type { TenantFixture } from './durable-outbound-fixtures.js';
 import { SCHEDULING_TEST_NOW } from './scheduling-fixtures.js';
 
@@ -90,6 +91,7 @@ export async function createBoundCallSession(
   input: BoundSessionInput,
 ): Promise<BoundCallSession> {
   const organizationId = input.tenant.organizationId;
+  await endPreviousCalls(db, { organizationId, destinationPhone: input.destinationPhone });
   const job = await createJobFor(db, input);
   const attempts = new DrizzleCallAttemptRepository(db);
   const scope = { organizationId, attemptId: randomUUID() };

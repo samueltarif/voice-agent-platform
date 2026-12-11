@@ -144,11 +144,12 @@ describe('audit #184: incomplete history, destination occupancy, outcomes, revie
     expect(await nextClaim(tdb.db, s)).toBe('CLAIMED');
   });
 
-  it('A5: agents without E2 tools keep the legacy behaviour (no regression)', async () => {
+  it('A5 + Grupo 2: the in-flight barrier is universal; without E2 tools the ended call frees the destination', async () => {
     const s = await setup();
-    expect(await nextClaim(tdb.db, s)).toBe('CLAIMED'); // em curso, mas sem reconciliação pós-chamada
+    // Barreira universal (decisão 8.1-5): ligação em curso bloqueia o destino para QUALQUER agente.
+    expect(await nextClaim(tdb.db, s)).toBe('DESTINATION_IN_FLIGHT');
     await s.endCall();
-    expect(await nextClaim(tdb.db, s)).toBe('CLAIMED');
+    expect(await nextClaim(tdb.db, s)).toBe('CLAIMED'); // sem ferramentas da E2: sem reconciliação pendente
   });
 
   it('A7: a proposed NOT_INTERESTED/QUALIFIED needs evidence; "Alô?" + timeout only reaches review', async () => {
