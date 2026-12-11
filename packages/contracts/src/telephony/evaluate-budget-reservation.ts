@@ -24,6 +24,11 @@ export type BudgetEvaluationDecision =
     }
   | {
       readonly allowed: false;
+      /** AGY-16/18: carteira do tenant e da plataforma em moedas diferentes (nunca soma valores). */
+      readonly reason: 'CURRENCY_MISMATCH';
+    }
+  | {
+      readonly allowed: false;
       readonly reason: 'GLOBAL_CONCURRENCY_LIMIT_REACHED';
       readonly activeConcurrentCalls: number;
       readonly maxConcurrentCalls: number;
@@ -70,6 +75,9 @@ type GlobalConstraintsResult =
 function evaluateGlobalConstraints(input: BudgetEvaluationInput): GlobalConstraintsResult {
   if (!input.globalLedger) {
     return { allowed: false, reason: 'GLOBAL_LEDGER_NOT_FOUND' };
+  }
+  if (input.globalLedger.currency !== input.ledger.currency) {
+    return { allowed: false, reason: 'CURRENCY_MISMATCH' };
   }
 
   const globalActive = input.globalActiveConcurrentCalls ?? 0;

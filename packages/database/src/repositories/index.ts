@@ -84,3 +84,22 @@ export * from './post-call-reconciliation-service.js';
 export type { PostCallAttempt } from './post-call-record.js';
 export type { ReviewResolution, ReviewResolutionResult } from './post-call-review.js';
 export * from './agent-scheduling-publication-guard.js';
+// B2-2/B2-3 (Grupo 2): telefonia nativa durável, caixa de entrada e retenção D-06.
+export {
+  hashNativeCredential,
+  issueNativeAttemptSecrets,
+  resolveNativeCredential,
+  type NativeCredentialKind,
+} from './native-attempt-credentials.js';
+export {
+  NATIVE_PATHS,
+  nativeUrl,
+  type NativeTelephonyConfig,
+} from './native-origination-prepare.js';
+export * from './native-telephony-originator.js';
+export * from './native-call-status.js';
+export * from './native-tool-gateway.js';
+export * from './native-telephony-maintenance.js';
+export { NativeReportProcessor, type ReportProcessorDeps } from './report-inbox-processor.js';
+export { receiveNativeReport, type ReportIntakeResult } from './report-inbox-intake.js';
+export * from './report-retention.js';

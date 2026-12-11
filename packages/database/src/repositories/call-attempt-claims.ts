@@ -1,5 +1,6 @@
 import {
   originationEventOf,
+  type DialingWindowPolicy,
   reconciliationEventOf,
   type TelephonyOriginationResult,
   type TelephonyReconciliationResult,
@@ -23,6 +24,16 @@ export interface ClaimInput {
   readonly leaseMs: number;
   readonly eventId: string;
   readonly now: Date;
+  /**
+   * B2-3 (AUD-03): janela de discagem. A da campanha sempre vale; sem ela,
+   * vale a padrão da composição. `required` = sem política nenhuma não disca.
+   */
+  readonly dialing?: DialingGateOptions | undefined;
+}
+
+export interface DialingGateOptions {
+  readonly required: boolean;
+  readonly defaultPolicy: DialingWindowPolicy | null;
 }
 
 export type ClaimRejectionReason =
@@ -37,6 +48,12 @@ export type ClaimRejectionReason =
   | 'DESTINATION_IN_FLIGHT'
   | 'CAMPAIGN_PAUSED'
   | 'CAMPAIGN_CANCELED'
+  /** D-03: campanha ainda em rascunho (impedimento temporário). */
+  | 'CAMPAIGN_NOT_ACTIVE'
+  /** AUD-03: fora da janela de discagem (impedimento temporário). */
+  | 'DIALING_WINDOW_CLOSED'
+  /** AUD-03: política ausente ou inválida quando exigida (falha fechada, sem cancelar). */
+  | 'DIALING_POLICY_INVALID'
   | 'CLAIM_TRANSITION_REJECTED';
 
 export type ClaimResult =
@@ -80,7 +97,7 @@ export async function claimSendInTransaction(
   if (row.state !== 'ORIGINATION_PENDING') {
     return { kind: 'REJECTED', reason: 'NOT_CLAIMABLE_IN_STATE' };
   }
-  const refusal = await sendTimeRefusal(executor, row, input.now);
+  const refusal = await sendTimeRefusal(executor, row, input);
   if (refusal) return { kind: 'REJECTED', reason: refusal };
   return startSend(executor, row, input);
 }

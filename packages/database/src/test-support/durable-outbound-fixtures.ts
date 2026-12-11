@@ -20,6 +20,14 @@ export interface DurableOutboundFixture {
   readonly tenantB: TenantFixture;
 }
 
+/** Destino E.164 sintético exclusivo (faixa fictícia +1 555). */
+export function uniqueTestDestination(): string {
+  const digits = Math.floor(Math.random() * 10_000_000)
+    .toString()
+    .padStart(7, '0');
+  return `+1555${digits}`;
+}
+
 export async function createPublishedAgent(db: DatabaseInstance, orgId: string, userId: string) {
   const [agent] = await db
     .insert(agents)
@@ -116,7 +124,8 @@ export async function createExtraJob(
     campaignId: input.tenant.campaignId,
     agentId: input.tenant.agentId,
     agentVersionId: input.tenant.agentVersionId,
-    destinationPhone: input.destinationPhone ?? '+15555550100',
+    // Grupo 2: a barreira de destino é universal — jobs distintos usam destinos distintos.
+    destinationPhone: input.destinationPhone ?? uniqueTestDestination(),
     idempotencyKey: `job-${input.tag}-${randomUUID()}`,
     maxAttempts: 3,
   });

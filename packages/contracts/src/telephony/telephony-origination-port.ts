@@ -28,7 +28,12 @@ export type TelephonyOriginationRequest = z.infer<typeof telephonyOriginationReq
 
 /** Resultado neutro: confirmado, rejeitado ou desconhecido (nunca presumido). */
 export type TelephonyOriginationResult =
-  | { readonly kind: 'ACCEPTED'; readonly providerReference?: string | undefined }
+  | {
+      readonly kind: 'ACCEPTED';
+      readonly providerReference?: string | undefined;
+      /** Sessão durável já criada e apontando para a tentativa (vínculo pela FSM). */
+      readonly callSessionId?: string | undefined;
+    }
   | { readonly kind: 'REJECTED'; readonly reasonCode: OriginationRejectionReason }
   | { readonly kind: 'UNKNOWN'; readonly reasonCode: OriginationUnknownReason };
 
@@ -47,7 +52,11 @@ export interface TelephonyReconciliationRequest {
 }
 
 export type TelephonyReconciliationResult =
-  | { readonly kind: 'CONFIRMED_ORIGINATED'; readonly providerReference?: string | undefined }
+  | {
+      readonly kind: 'CONFIRMED_ORIGINATED';
+      readonly providerReference?: string | undefined;
+      readonly callSessionId?: string | undefined;
+    }
   | { readonly kind: 'CONFIRMED_NOT_ORIGINATED' }
   | { readonly kind: 'INCONCLUSIVE' };
 

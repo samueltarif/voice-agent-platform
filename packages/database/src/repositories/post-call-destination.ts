@@ -12,8 +12,9 @@ import type { DatabaseExecutor } from './database-executor.js';
  * consulta (um só retrato do banco), na transação do claim e sob a trava P do
  * telefone, que serializa os claims do mesmo destino:
  * - reconciliação aberta para o telefone ⇒ `POST_CALL_RECONCILIATION_PENDING`;
- * - outra tentativa já ENVIADA e não terminada, quando uma das duas é de
- *   agente com ferramentas da E2 ⇒ `DESTINATION_IN_FLIGHT` (o `SEND_STARTED`
+ * - outra tentativa já ENVIADA e não terminada, de QUALQUER agente da
+ *   organização (barreira universal, decisão 8.1-5 / Grupo 2; antes só
+ *   quando uma das duas era da E2) ⇒ `DESTINATION_IN_FLIGHT` (o `SEND_STARTED`
  *   da primeira é gravado na transação do seu claim ⇒ no máximo um `CLAIMED`;
  *   rejeição/não originação liberam; desfecho incerto mantém);
  * - tentativa ENCERRADA de agente da E2 sem linha de reconciliação — com ou
@@ -52,7 +53,6 @@ export async function destinationOccupancy(
   executor: DatabaseExecutor,
   row: CallAttemptEntity,
 ): Promise<DestinationOccupancy | null> {
-  const mine = e2Version(sql`${row.agentVersionId}::uuid`, sql`${row.organizationId}::uuid`);
   const result = await executor.execute(sql`
     WITH dest AS (
       SELECT destination_phone AS phone FROM outbound_call_jobs
@@ -69,8 +69,7 @@ export async function destinationOccupancy(
       JOIN outbound_call_jobs j ON j.id = a.job_id AND j.organization_id = a.organization_id
       JOIN dest ON j.destination_phone = dest.phone
       WHERE a.organization_id = ${row.organizationId} AND a.id <> ${row.id}
-        AND ((a.state IN ('ORIGINATION_SENT', 'ORIGINATION_ACCEPTED', 'OUTCOME_UNKNOWN', 'RECONCILIATION_PENDING')
-            AND (${E2_AGENT_VERSION} OR ${mine}))
+        AND (a.state IN ('ORIGINATION_SENT', 'ORIGINATION_ACCEPTED', 'OUTCOME_UNKNOWN', 'RECONCILIATION_PENDING')
           OR ${ORPHAN_E2_ATTEMPT})
     ) found ORDER BY prio LIMIT 1`);
   const hit = result.rows[0] as { reason: DestinationOccupancy } | undefined;

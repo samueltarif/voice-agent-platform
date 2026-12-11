@@ -4,7 +4,7 @@ import type { CallAttemptEntity } from '../schema/call-attempts.js';
 import type { DatabaseExecutor } from './database-executor.js';
 import { cancelSuppressedAttempt } from './send-time-suppression-guard.js';
 
-export type CampaignSendRefusal = 'CAMPAIGN_PAUSED' | 'CAMPAIGN_CANCELED';
+export type CampaignSendRefusal = 'CAMPAIGN_PAUSED' | 'CAMPAIGN_CANCELED' | 'CAMPAIGN_NOT_ACTIVE';
 
 /**
  * 008-MVP2 — o status da campanha também vale na barreira de envio, não só no
@@ -37,7 +37,9 @@ export async function campaignSendRefusal(
   if (!row.campaignId) return null;
   const status = await readCampaignStatus(executor, row);
   if (status === 'PAUSED') return 'CAMPAIGN_PAUSED';
-  if (status === 'ACTIVE' || status === 'DRAFT') return null;
+  // D-03 (Grupo 2): rascunho não disca — impedimento temporário, nada é cancelado.
+  if (status === 'DRAFT') return 'CAMPAIGN_NOT_ACTIVE';
+  if (status === 'ACTIVE') return null;
   return 'CAMPAIGN_CANCELED';
 }
 

@@ -25,3 +25,5 @@ export * from './scheduling-session-contexts.js';
 export * from './scheduling-protocol-states.js';
 export * from './booking-intents.js';
 export * from './post-call-reconciliations.js';
+export * from './telephony-attempt-resources.js';
+export * from './provider-report-inbox.js';

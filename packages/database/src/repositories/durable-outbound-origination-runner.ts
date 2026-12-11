@@ -10,6 +10,7 @@ import {
 import type { DatabaseInstance } from '../client/connection.js';
 import { outboundCallJobs } from '../schema/outbound.js';
 import type { DurableAttemptRecord } from './call-attempt-mapping.js';
+import type { DialingGateOptions } from './call-attempt-claims.js';
 import type { DrizzleCallAttemptRepository } from './call-attempt-repository.js';
 import type { DurableApplyOutcome } from './durable-attempt-event-applier.js';
 
@@ -22,6 +23,8 @@ export interface DurableRunnerDependencies {
   readonly leaseMs: number;
   readonly newEventId: () => string;
   readonly now: () => Date;
+  /** B2-3 (AUD-03): janela de discagem exigida na composição nativa. */
+  readonly dialing?: DialingGateOptions | undefined;
 }
 
 export interface AttemptScope {
@@ -50,6 +53,7 @@ export class DurableOutboundOriginationRunner {
     if (!request) return { kind: 'NOT_SENT', reason: 'INVALID_REQUEST' };
     const claim = await this.deps.attempts.claimSend({
       ...scope,
+      dialing: this.deps.dialing,
       ownerId: this.deps.ownerId,
       leaseMs: this.deps.leaseMs,
       eventId: this.deps.newEventId(),

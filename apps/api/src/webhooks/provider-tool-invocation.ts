@@ -24,6 +24,10 @@ const LIVE_STATES: ReadonlySet<ProviderResolvedAttempt['state']> = new Set([
   'ORIGINATION_ACCEPTED',
 ]);
 
+/** Viva = aceita E com sessão durável vinculada (sem sessão, não há contexto de ferramenta). */
+const isLive = (attempt: ProviderResolvedAttempt) =>
+  LIVE_STATES.has(attempt.state) && attempt.callSessionId !== null;
+
 function failedResult(
   deps: ProviderWebhookDependencies,
   event: NormalizedToolInvocationEvent,
@@ -76,7 +80,8 @@ async function executeWithTimeout(
           organizationId: attempt.organizationId,
           agentId: attempt.agentId,
           agentVersionId: attempt.agentVersionId,
-          callId: attempt.id,
+          // AGY-07: o `callId` das ferramentas é a SESSÃO durável (não a tentativa).
+          callId: attempt.callSessionId!,
         },
       ),
     )
@@ -100,7 +105,7 @@ export async function dispatchToolInvocation(
 ): Promise<ProviderWebhookResponse> {
   const ref = redactProviderReference(event.providerCallReference);
   const resolution = await deps.store.resolveByProviderReference(event.providerCallReference);
-  if (resolution.kind !== 'RESOLVED' || !LIVE_STATES.has(resolution.attempt.state)) {
+  if (resolution.kind !== 'RESOLVED' || !isLive(resolution.attempt)) {
     const reason = resolution.kind === 'RESOLVED' ? 'CALL_NOT_LIVE' : resolution.kind;
     deps.logger.warn('provider_webhook.tool_unavailable', {
       provider: request.provider,

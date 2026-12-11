@@ -220,6 +220,9 @@ importers:
       '@voice-agent/errors':
         specifier: workspace:*
         version: link:../../packages/errors
+      '@voice-agent/integrations':
+        specifier: workspace:*
+        version: link:../../packages/integrations
       '@voice-agent/knowledge-extraction':
         specifier: workspace:*
         version: link:../../packages/knowledge-extraction

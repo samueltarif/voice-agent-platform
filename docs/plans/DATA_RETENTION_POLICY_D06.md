@@ -1,7 +1,7 @@
 # Política de retenção e tratamento de dados (D-06)
 
 > **Achado atendido:** AUD-10.
-> **Status:** PROPOSTA para aprovação do operador (DEC-085, 11/12/2026). **Nada aqui foi implementado.** A persistência da B2-2 só começa depois da aprovação.
+> **Status:** D1–D7 **aprovadas provisoriamente** pelo operador em 11/12/2026 (DEC-086) como padrões técnicos. Implementado no Grupo 2: retenção do corpo do relatório (30 dias depois da reconciliação final), preservação, pedido do titular, registro de exclusões reaplicável e revogação de credenciais. As demais categorias seguem as estruturas já existentes; a anonimização de leads inativos (item 5) e a interface administrativa ficam para depois, com procedimento manual seguro até lá.
 > **Natureza:** recomendação **técnica e comercial**. Os prazos abaixo **não** são obrigações da LGPD. A LGPD não fixa prazos; ela exige eliminar os dados ao fim do tratamento e permite conservá-los em hipóteses específicas (art. 16). `SECURITY.md` §4.5 continua valendo: os prazos definitivos dependem de **parecer jurídico formal** antes da produção.
 
 ## 1. Fundamentos verificados (e o que não foi verificado)
