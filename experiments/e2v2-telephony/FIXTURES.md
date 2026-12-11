@@ -145,3 +145,5 @@ Get-Content $env:TEMP\vap-b2-0-diagnostico.json
 ```
 
 **Revise a saída antes de enviá-la:** deve conter só números, booleanos, tipos e as categorias acima. Ela traz o que falta para fechar a causa do `FUNCTION_CALLS_MISMATCH`: em cada caso, `conclusao.causasNaFixture` e, em cada par, `chavesSoNosParams`/`chavesSoNoChat`/`chavesComuns`.
+
+> **Executado em 11/12/2026 (DEC-084):** EXIT 0, quatro arquivos inalterados. Resultado em `docs/research/e2v2/E2V2_RESULTS.md` §3.1.

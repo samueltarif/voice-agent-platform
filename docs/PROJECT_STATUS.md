@@ -46,7 +46,8 @@ SaaS multiempresa de agentes de voz:
   - Manutenção preventiva **encerrada**. As ressalvas não bloqueantes seguem com seus marcos (`SECURITY.md` §12).
 - **Bloco 2 — Grupo 1 (B2-0 + B2-1), DEC-083:** EM REVISÃO (PR aberta).
   - Implementados: adaptador corrigido (AUD-12, AGY-17), classificação do `FUNCTION_CALLS_MISMATCH`, mapeamento de `user-ended`, matriz sintética e ferramenta local de diagnóstico.
-  - Pendente: execução da ferramenta pelo operador sobre as quatro fixtures da revisão 4.
+  - Diagnóstico das quatro fixtures concluído (DEC-084): `metadata` extra nos `params` é a causa estrutural comprovada do `FUNCTION_CALLS_MISMATCH`; a origem provável é `include_metadata` (opção A na B2-3). `DUPLICATE_CALL` da L3 era repetição legítima (regra corrigida). Media Bridge não acionada.
+  - Pendente: validação Windows e merge.
 
 - **PR #187 — Bloco 1 (E2-V2): harness e consolidação documental:** INTEGRADA em 10/12/2026 (DEC-082).
   - HEAD aprovado `30dfe7d6abffd0f9f197d88159e75cc09df577dd`; merge `69e46f3fb5e6041327ccedac7227edd4ba7bc053`, árvore idêntica ao HEAD aprovado; `apps/` e `packages/` inalterados.
@@ -450,8 +451,8 @@ Componentes de campanha e billing existem no código, mas a operação comercial
 > Anonimizador de fixtures preparado e validado só com dados sintéticos (`experiments/e2v2-telephony/FIXTURES.md`); **não executado** sobre relatórios reais.
 >
 > **Próximo passo (11/12/2026 — DEC-083):**
-> 1. diagnóstico local das quatro fixtures (`FIXTURES.md` §6), validação Windows e merge da PR do Grupo 1;
-> 2. com a causa do `FUNCTION_CALLS_MISMATCH` comprovada ou declarada indeterminada, reavaliar os critérios (c) e (d) da Media Bridge;
+> 1. validação Windows e merge da #189 (diagnóstico B2-0 concluído e Media Bridge reavaliada, DEC-084);
+> 2. na B2-3: ferramentas dos agentes temporários sem `include_metadata`; confirmar `TIMELINE` na primeira ligação supervisionada;
 > 3. autorização do Grupo 2 (B2-2 + B2-3), com retenção definida antes de persistir conteúdo (D-06);
 > 4. staging: atualização efetiva antes da B2-7 (adiamento aprovado); NUM-0 antes do Bloco 3.
 >

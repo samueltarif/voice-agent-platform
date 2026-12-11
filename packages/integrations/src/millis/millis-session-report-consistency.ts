@@ -1,5 +1,10 @@
 import type { ObservedToolCall } from './millis-session-report-entries.js';
-import { canonicalJson } from './millis-session-report-canonical.js';
+import {
+  canonicalJson,
+  hasSurplusDuplicate,
+  sameMultiset,
+  signature,
+} from './millis-session-report-canonical.js';
 import type { MillisFunctionCall, MillisSessionReport } from './millis-session-report-parse.js';
 
 export { canonicalJson } from './millis-session-report-canonical.js';
@@ -70,20 +75,6 @@ export function compareArguments(
   return [...found];
 }
 
-const signature = (name: string, args: unknown): string | null => {
-  const canonical = canonicalJson(args);
-  return canonical === null ? null : `${name}\u0000${canonical}`;
-};
-
-function sameMultiset(a: readonly (string | null)[], b: readonly (string | null)[]): boolean {
-  if (a.length !== b.length || a.includes(null) || b.includes(null)) return false;
-  return [...a].sort().join('\u0001') === [...b].sort().join('\u0001');
-}
-
-const hasDuplicates = (items: readonly (string | null)[]) =>
-  new Set(items.filter((item) => item !== null)).size <
-  items.filter((item) => item !== null).length;
-
 interface PairComparison {
   readonly found: Set<FunctionCallDivergence>;
   readonly executed: (string | null)[];
@@ -124,9 +115,9 @@ const PAIR_CATEGORIES: readonly FunctionCallDivergence[] = [
   'MISSING_PARAMS',
 ];
 
-/** Contexto: repetição idêntica numa das listas; mesmas chamadas em outra posição ⇒ ordem. */
+/** Contexto: excedente idêntico numa das listas; mesmas chamadas em outra posição ⇒ ordem. */
 function refine({ found, executed, observed }: PairComparison): void {
-  if (hasDuplicates(executed) || hasDuplicates(observed)) found.add('DUPLICATE_CALL');
+  if (hasSurplusDuplicate(executed, observed)) found.add('DUPLICATE_CALL');
   if (!sameMultiset(executed, observed)) return;
   for (const category of PAIR_CATEGORIES) found.delete(category);
   found.add('ORDER_DIFFERS');

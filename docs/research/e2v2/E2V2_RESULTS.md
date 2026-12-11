@@ -82,6 +82,46 @@ Leitura dirigida do código, confirmando e delimitando:
   - Diagnóstico sugerido para o Bloco 2: comparar **só as chaves** (sem valores) dos argumentos do `chat` e dos `params` nos 4 relatórios brutos locais.
 - **L2 → revisão:** comportamento conservador correto nessa análise local. Ordem desconhecida impede reserva automática. **Não** é uma execução completa da VAP em produção, e a pergunta canônica não pôde ser verificada sem o bruto.
 
+### 3.1 Diagnóstico B2-0 das fixtures (11/12/2026, DEC-084)
+
+Executado pelo operador no Windows com `tools/diagnose-fixtures.mjs` sobre as quatro fixtures da revisão 4. Saída só estrutural, revisada pelo coordenador; os arquivos ficaram inalterados.
+
+| Caso | Mensagens / profundidade | Chamadas (resultados) | VAP | Categorias |
+| :- | :- | :- | :- | :- |
+| L1 | 3 / 4 | 0 | COMPLETE · TIMELINE · LEAD_HANGUP (OBSERVED) | — |
+| L2 | 19 / 6 | 2 (2) | COMPLETE · UNKNOWN · LEAD_HANGUP | `EXTRA_PARAMS` |
+| L3 | 15 / 6 | 2 (2) | COMPLETE · UNKNOWN · TIMEOUT_UNSPECIFIED | `EXTRA_PARAMS`, `DUPLICATE_CALL` (regra anterior) |
+| L5 | 25 / 6 | 1 (1) | COMPLETE · UNKNOWN · LEAD_HANGUP | `EXTRA_PARAMS` |
+
+Nos quatro casos:
+- 19 chaves de topo, nenhuma fora do vocabulário;
+- nenhum campo desconhecido;
+- nenhuma chamada sem fechamento, resultado sem par ou id duplicado;
+- quantidade e sequência de nomes iguais;
+- `session_id` injetado igual à sessão.
+
+**Comprovado (REAL, n = 3 relatórios, 5 chamadas):**
+- a **única** diferença estrutural entre `chat` e `function_calls` é a chave `metadata`, presente **somente** em `function_calls[].params`, em todas as chamadas;
+- os argumentos comerciais comuns têm tipos e valores iguais.
+
+**Origem — fortemente sustentada, não confirmada por experimento controlado:**
+- o laboratório configurou `include_metadata: true` em todas as ferramentas (`experiments/e2v2-telephony/src/agent-spec.mjs`, configuração versionada: REAL);
+- a documentação da Millis descreve o campo como inclusão de metadados na requisição do webhook (DOC);
+- a amostra da E2-V, sem essa configuração, não tinha `metadata` nos `params` (REAL).
+- Falta uma ligação com `include_metadata` desligado para fechar a relação causal.
+- A equivalência semântica de `metadata` **não** é declarada, e o resultado não é generalizado para todos os relatórios da Millis.
+
+**`DUPLICATE_CALL` na L3:** era repetição legítima, não duplicidade.
+- **Evidência:** duas chamadas com ids próprios e dois resultados; listas do mesmo tamanho; o registro do laboratório mostra uma consulta com `TECHNICAL_ERROR` seguida de nova consulta com oferta.
+- **Correção da regra:** `DUPLICATE_CALL` passa a exigir **excedente** idêntico numa das listas (tamanhos diferentes). A repetição legítima não é marcada, e nada é deduplicado.
+- **Limitação:** o diagnóstico não compara o conteúdo dos resultados. A distinção usa ids, pareamento e quantidade.
+
+**Encaminhamento (opção A, DEC-084):**
+- os agentes temporários da B2-3 **não** devem ativar `include_metadata` nas ferramentas (a VAP não usa esse campo; a correlação é por agente exclusivo, sessão, token e CallSid);
+- o adaptador continua conservador (opção C): `metadata` extra mantém `FUNCTION_CALLS_MISMATCH` e ordem `UNKNOWN`;
+- a normalização (opção B) foi **rejeitada**, porque a irrelevância do conteúdo não é comprovável;
+- a primeira ligação supervisionada com a configuração nova deve confirmar `TIMELINE`.
+
 ## 4. Opt-out
 
 Nenhuma chamada à ferramenta de opt-out e nenhuma evidência de opt-out na análise local. O roteiro da L2 previa o pedido, mas a ligação seguiu para agendamento, e não está confirmado se a frase foi dita. **Validação telefônica do opt-out: LACUNA (inconclusiva).** As garantias offline continuam válidas, cobertas por teste do harness e da VAP:
@@ -110,6 +150,11 @@ Validação supervisionada exigida antes de operação comercial (Bloco 3).
 | (d) taxa de revisão humana inviável | 1/1 intenção foi para revisão (ordem) — **inconclusivo** |
 
 **Conclusão:** a conexão direta Twilio + Millis mostrou viabilidade técnica para telefonia, ferramentas autenticadas e relatórios. **Não foi demonstrada necessidade imediata de Media Bridge.** Reavaliar (c) e (d) depois de investigar o `FUNCTION_CALLS_MISMATCH`: se a causa for configuração do harness (`include_metadata`), é corrigível sem Media Bridge; se for inerente aos relatórios telefônicos, (c) e (d) voltam à decisão. Nada disto é aprovação comercial nem produção pronta.
+
+**Reavaliação de (c) e (d) depois do diagnóstico B2-0 (11/12/2026, DEC-084):**
+- **(c) Conteúdo:** os 3/4 relatórios com ordem `UNKNOWN` são explicados por `metadata` extra nos `params`. A causa estrutural é comprovada, a origem provável é configuração e a correção não exige Media Bridge. **Não acionado.**
+- **(d) Taxa de revisão:** a única intenção em revisão (L2) decorre dessa mesma ordem `UNKNOWN`. Espera-se que caia com a opção A, mas a amostra é pequena (n = 1). **Não acionado; inconclusivo.**
+- Twilio + Millis nativos continuam como arquitetura. Os critérios **não** são declarados definitivamente satisfeitos com quatro fixtures: voltam a ser medidos nas ligações supervisionadas.
 
 ## 7. Critérios de saída do Bloco 1 (proposta §5; plano §2.1)
 

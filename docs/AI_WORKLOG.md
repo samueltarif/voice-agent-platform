@@ -20019,3 +20019,17 @@ Todas as afirmações sobre o provedor TypeSafe foram auditadas individualmente 
 - **Causa do `FUNCTION_CALLS_MISMATCH`: NÃO declarada.** Depende da execução local do diagnóstico. A hipótese `include_metadata` (chave extra nos params) é reproduzida e testada só com dados sintéticos.
 - **D-07:** adiamento aprovado; contagens exatas, tempo local separado do Neon, autorização específica.
 - **NÃO FEITO:** Grupos 2 a 4, ligações, créditos, agentes externos, NUM-0, Knowledge v2, bancos persistentes, Neon, fixtures reais.
+
+## 2026-12-11 — Grupo 1: conclusão do diagnóstico B2-0 (DEC-084) — Claude
+
+- **Entrada:** saída estrutural da ferramenta, executada pelo operador (EXIT 0, arquivos inalterados). Nenhum relatório bruto ou fixture acessado.
+- **Comprovado:** `metadata` somente em `function_calls[].params` (L2, L3, L5; 5 chamadas); argumentos comerciais iguais.
+- **Origem sustentada, sem experimento controlado:** `include_metadata: true` em `agent-spec.mjs` (REAL), documentação (DOC) e amostra da E2-V sem `metadata` (REAL).
+- **Decisão:** opção A na B2-3 (sem `include_metadata`); adaptador conservador (C); normalização rejeitada (B).
+- **`DUPLICATE_CALL`:** a regra passou a exigir excedente idêntico com listas de tamanhos diferentes (`hasSurplusDuplicate`). A L3 era repetição legítima. Funções de assinatura movidas para `millis-session-report-canonical.ts` (teto de tamanho).
+- **Testes:** `millis-session-report-b2-diagnosis.test.ts` (9).
+  - `metadata` só nos params ⇒ só `EXTRA_PARAMS`; sem `include_metadata` ⇒ `TIMELINE`.
+  - `metadata` com conteúdo ou divergente nunca é ignorado; valor, tipo e sessão continuam detectados.
+  - Repetição legítima × execução em dobro × reentrega no chat × execução extra com outros argumentos.
+  - Mutação (regra antiga) detectada.
+- **Media Bridge:** (c) e (d) não acionados; não declarados definitivamente satisfeitos (n pequeno).

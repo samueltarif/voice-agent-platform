@@ -63,3 +63,45 @@ function pushCanonical(stack: CanonicalStack, node: unknown, depth: number): tru
   pushContainer(stack, node, depth);
   return true;
 }
+
+// Assinaturas (nome + forma canônica) para comparar as duas listas sem expor valores.
+export const signature = (name: string, args: unknown): string | null => {
+  const canonical = canonicalJson(args);
+  return canonical === null ? null : `${name}\u0000${canonical}`;
+};
+
+export function sameMultiset(
+  a: readonly (string | null)[],
+  b: readonly (string | null)[],
+): boolean {
+  if (a.length !== b.length || a.includes(null) || b.includes(null)) return false;
+  return [...a].sort().join('\u0001') === [...b].sort().join('\u0001');
+}
+
+const nameOf = (sig: string) => sig.slice(0, sig.indexOf('\u0000'));
+
+function countOf(items: readonly string[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const item of items) counts.set(item, (counts.get(item) ?? 0) + 1);
+  return counts;
+}
+
+/**
+ * Duplicidade EFETIVA (B2-0, caso L3): só quando as listas têm tamanhos
+ * diferentes e a maior repete uma chamada IDÊNTICA (nome e argumentos) mais
+ * vezes do que a outra tem chamadas desse nome — excedente compatível com
+ * execução ou registro em dobro. Repetição legítima (ex.: nova consulta após
+ * falha técnica, com ids e resultados próprios) aparece nas duas listas e
+ * não é duplicidade; nunca se deduplica só por nome e argumentos.
+ */
+export function hasSurplusDuplicate(
+  executed: readonly (string | null)[],
+  observed: readonly (string | null)[],
+) {
+  if (executed.length === observed.length) return false;
+  const [longer, shorter] =
+    executed.length > observed.length ? [executed, observed] : [observed, executed];
+  const known = (items: readonly (string | null)[]) => items.filter((i): i is string => i !== null);
+  const names = countOf(known(shorter).map(nameOf));
+  return [...countOf(known(longer))].some(([sig, n]) => n > 1 && n > (names.get(nameOf(sig)) ?? 0));
+}
